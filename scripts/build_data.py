@@ -26,6 +26,7 @@ Requires: pip install openpyxl
 import datetime as dt
 import json
 import sys
+import unicodedata
 from collections import defaultdict
 from pathlib import Path
 
@@ -338,6 +339,79 @@ def build_players(matches):
     return [{"name": n, **P[n]} for n in sorted(P)]
 
 
+# ---------------------------------------------------------------- in memoriam
+def plain(name):
+    """Compare names without the † marker, accents or case."""
+    n = unicodedata.normalize("NFKD", str(name).replace("†", "")).encode("ascii", "ignore").decode()
+    return " ".join(n.lower().split())
+
+
+def build_memorial(wb, matches, players):
+    """People Carl has seen who have died: the workbook's Player Memorials register,
+    plus birth dates and second sources from data/memorial-extra.json, plus the
+    games he saw them in (as a player, manager or referee)."""
+    extra_file = ROOT / "data" / "memorial-extra.json"
+    extra = json.loads(extra_file.read_text(encoding="utf-8")) if extra_file.exists() else {}
+    extra = {plain(k): v for k, v in extra.items() if not k.startswith("_")}
+
+    ws = wb["Player Memorials"]
+    people, urls = [], {}
+    for r in ws.iter_rows(min_row=5, values_only=True):
+        a = text(r[0]) if r else ""
+        if not a:
+            continue
+        if isinstance(r[1], (dt.datetime, dt.date)):
+            people.append({"name": a, "died": to_date(r[1]), "about": text(r[2]), "source": text(r[3])})
+        elif text(r[1]).startswith("http"):
+            urls[a] = text(r[1])
+
+    by_id = {m["id"]: m for m in matches}
+    seen = defaultdict(dict)  # plain name -> {match id: role}
+    for p in players:
+        k = plain(p["name"])
+        for a in p["cov"]:
+            seen[k][a["id"]] = ("Coventry City", a["role"])
+        for a in p["opp"]:
+            seen[k][a["id"]] = (a["team"], a["role"])
+    for m in matches:
+        if m["referee"]:
+            seen[plain(m["referee"])][m["id"]] = ("Referee", "Referee")
+    for r in sheet_rows(wb, "Opposition Selections"):
+        if text(r.get("Opposition Manager")):
+            seen[plain(r["Opposition Manager"])][text(r["Match ID"])] = (text(r.get("Opponent")), "Manager")
+    for r in sheet_rows(wb, "Youth & Other Selections"):
+        for side in ("Home", "Away"):
+            if text(r.get(f"{side} Manager")):
+                seen[plain(r[f"{side} Manager"])][text(r["Match ID"])] = (text(r.get(f"{side} team")), "Manager")
+
+    out = []
+    for p in people:
+        k = plain(p["name"])
+        x = extra.get(k, {})
+        games = sorted((i for i in seen.get(k, {}) if i in by_id), key=lambda i: (by_id[i]["iso"], i))
+        born = to_date(x.get("born"))
+        age = None
+        if born and p["died"]:
+            age = p["died"].year - born.year - ((p["died"].month, p["died"].day) < (born.month, born.day))
+        last = games[-1] if games else None
+        team, role = seen[k][last] if last else ("", "")
+        sources = [[p["source"], urls.get(p["name"]) or urls.get(p["source"], "")]]
+        if x.get("source2"):
+            sources.append(x["source2"])
+        notes = [x["note"]] if x.get("note") else []
+        if not games:
+            notes.append("Not found in the match data.")
+        out.append({
+            "name": p["name"], "about": p["about"],
+            "died": fmt_date(p["died"]), "diedIso": p["died"].isoformat() if p["died"] else "",
+            "born": fmt_date(born), "age": age, "ageApprox": bool(x.get("born_approx")),
+            "games": len(games), "first": games[0] if games else "", "last": last or "",
+            "team": team, "role": role, "sources": sources, "notes": notes,
+        })
+    out.sort(key=lambda x: x["diedIso"], reverse=True)
+    return out
+
+
 # ---------------------------------------------------------------- main
 def main():
     if len(sys.argv) < 2:
@@ -356,9 +430,11 @@ def main():
         "teams": build_teams(matches, grounds),
         "grounds": grounds,
         "clubrows": build_clubrows(matches, grounds),
+        "memorial": None,
         "historic": build_historic(wb),
         "upcoming": build_upcoming(wb, grounds),
     }
+    data["memorial"] = build_memorial(wb, matches, data["players"])
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 

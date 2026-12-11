@@ -398,6 +398,7 @@ function start() {
           ),
         );
     else $("recordBody").innerHTML = moreRecords(v);
+    if (v === "headline") $("recordBody").innerHTML += headlineExtra();
     onTab($("records"), "data-r", v);
     sort($("recordBody"));
   }
@@ -819,6 +820,204 @@ function start() {
   // highlight the chosen tab button
   function onTab(root, attr, v) {
     root.querySelectorAll(`[${attr}]`).forEach((b) => b.classList.toggle("on", b.getAttribute(attr) === v));
+  }
+  // ---- Extra headline records (all from DB.matches / DB.players) ----
+  function streak(list, test) {
+    let best = { n: 0 },
+      cur = [];
+    list.forEach((m) => {
+      if (test(m)) {
+        cur.push(m);
+        if (cur.length >= best.n) best = { n: cur.length, a: cur[0], b: m };
+      } else cur = [];
+    });
+    return best;
+  }
+  // replay a game's goals in minute order; returns Coventry's worst deficit and best lead
+  function swing(m) {
+    let goals = m.events
+        .map((e, i) => ({ e, i }))
+        .filter((x) => x.e.icon === "⚽")
+        .sort((a, b) => mk(a.e.min) - mk(b.e.min) || a.i - b.i),
+      covHome = m.home === "Coventry City",
+      c = 0,
+      o = 0,
+      down = 0,
+      up = 0;
+    goals.forEach(({ e }) => {
+      let forHome = e.team === m.home;
+      if (forHome === covHome) c++;
+      else o++;
+      down = Math.max(down, o - c);
+      up = Math.max(up, c - o);
+    });
+    return { down, up, ok: goals.length === +m.hs + +m.as };
+  }
+  function headlineExtra() {
+    let run = (t) => (t.n ? `${t.n} games` : null),
+      span = (t) => (t.n ? `${mlink(t.a, t.a.date)} to ${mlink(t.b, t.b.date)}` : ""),
+      unbeaten = streak(seniorAsc, (m) => m.wdl !== "L"),
+      winless = streak(seniorAsc, (m) => m.wdl !== "W"),
+      wins = streak(seniorAsc, (m) => m.wdl === "W"),
+      sw = seniorAsc.map((m) => ({ m, ...swing(m) })).filter((x) => x.ok),
+      comeback = best(
+        sw,
+        (x) => x.down,
+        (x) => x.m.wdl === "W" && x.down > 0,
+      ),
+      rescue = best(
+        sw,
+        (x) => x.down,
+        (x) => x.m.wdl === "D" && x.down > 0,
+      ),
+      thrown = best(
+        sw,
+        (x) => x.up,
+        (x) => x.m.wdl === "L" && x.up > 0,
+      ),
+      dropped = best(
+        sw,
+        (x) => x.up,
+        (x) => x.m.wdl === "D" && x.up > 0,
+      ),
+      comebacks = sw.filter((x) => x.down > 0 && x.m.wdl === "W").length,
+      grounds = [...group(seniorAsc, (m) => m.stadium)]
+        .map(([s, ms]) => ({ s, ...tally(ms) }))
+        .filter((g) => g.g >= 3),
+      bestG = best(grounds, (g) => g.pct * 1000 + g.g),
+      worstG = best(grounds, (g) => -g.pct * 1000 + g.g),
+      apps = best(DB.players, (p) => played(p)),
+      scorer = best(DB.players, (p) => p.goals.length),
+      tricks = DB.players
+        .map((p) => ({ p, n: [...group(p.goals, (g) => g.id)].filter(([, a]) => a.length >= 3).length }))
+        .filter((x) => x.n),
+      trick = best(tricks, (x) => x.n),
+      byId = new Map(DB.matches.map((m) => [m.id, m])),
+      spans = DB.players
+        .map((p) => {
+          let ms = [...new Set([...p.cov, ...p.opp, ...p.goals].map((a) => a.id))]
+            .map((i) => byId.get(i))
+            .filter(Boolean)
+            .sort(byDate);
+          return ms.length > 1
+            ? { p, a: ms[0], b: ms[ms.length - 1], d: dayNo(ms[ms.length - 1]) - dayNo(ms[0]) }
+            : null;
+        })
+        .filter(Boolean),
+      longSpan = best(spans, (x) => x.d),
+      firstAway = seniorAsc.find((m) => m.away === "Coventry City"),
+      newest = best(
+        [...group(chrono, (m) => m.stadium)].map(([s, ms]) => ms[0]),
+        (m) => dayNo(m),
+      ),
+      trip = best(chrono, (m) => +m.miles),
+      allSeasons = [...group(chrono, (m) => m.season)].map(([s, ms]) => ({
+        s,
+        n: ms.length,
+        mi: ms.reduce((a, m) => a + +m.miles, 0),
+      })),
+      milesS = best(allSeasons, (x) => x.mi),
+      gamesS = best(allSeasons, (x) => x.n),
+      refs = [
+        ...group(
+          chrono.filter((m) => m.referee),
+          (m) => m.referee.replace(" †", ""),
+        ),
+      ].map(([r, ms]) => ({ r, n: ms.length })),
+      ref = best(refs, (x) => x.n),
+      covRefs = [
+        ...group(
+          seniorAsc.filter((m) => m.referee),
+          (m) => m.referee.replace(" †", ""),
+        ),
+      ]
+        .map(([r, ms]) => ({ t: r, ...tally(ms) }))
+        .filter((x) => x.g >= 5),
+      luckyRef = best(covRefs, (x) => x.pct * 1000 + x.g),
+      unluckyRef = best(covRefs, (x) => -x.pct * 1000 + x.g),
+      rec = (o) => `W${o.w} D${o.d} L${o.l} (${pct(o.w, o.g)} won)`,
+      sec = (h, list) => `<h3 style="margin-top:16px">${h}</h3>` + cards(list);
+    return (
+      sec("Streaks", [
+        ["Longest unbeaten run", run(unbeaten), span(unbeaten)],
+        ["Longest winning run", run(wins), span(wins)],
+        ["Longest run without a win", run(winless), span(winless)],
+      ]) +
+      sec("Comebacks and collapses", [
+        [
+          "Biggest comeback win",
+          comeback && mlink(comeback.m),
+          comeback && `from ${comeback.down} down · ${when(comeback.m)}`,
+        ],
+        [
+          "Biggest comeback draw",
+          rescue && mlink(rescue.m),
+          rescue && `from ${rescue.down} down · ${when(rescue.m)}`,
+        ],
+        [
+          "Biggest lead lost in a defeat",
+          thrown && mlink(thrown.m),
+          thrown && `led by ${thrown.up} · ${when(thrown.m)}`,
+        ],
+        [
+          "Biggest lead lost in a draw",
+          dropped && mlink(dropped.m),
+          dropped && `led by ${dropped.up} · ${when(dropped.m)}`,
+        ],
+        ["Comeback wins seen", comebacks, "won after being behind"],
+      ]) +
+      sec("Grounds (Coventry, 3+ games)", [
+        ["Luckiest ground", bestG && E(bestG.s), bestG && rec(bestG)],
+        ["Unluckiest ground", worstG && E(worstG.s), worstG && rec(worstG)],
+      ]) +
+      sec("Players", [
+        ["Most appearances seen", apps && E(apps.name), apps && `${played(apps)} games played`],
+        ["Top scorer seen", scorer && E(scorer.name), scorer && `${scorer.goals.length} goals`],
+        [
+          "Most hat-tricks seen",
+          trick && E(trick.p.name),
+          trick && `${trick.n} hat-trick${trick.n > 1 ? "s" : ""}`,
+        ],
+        [
+          "Longest span watching a player",
+          longSpan && E(longSpan.p.name),
+          longSpan &&
+            `${(longSpan.d / 365.25).toFixed(1)} years · ${mlink(longSpan.a, longSpan.a.date)} to ${mlink(longSpan.b, longSpan.b.date)}`,
+        ],
+      ]) +
+      sec("Firsts", [
+        ["First game", mlink(chrono[0]), when(chrono[0])],
+        ["First away game", firstAway && mlink(firstAway), firstAway && when(firstAway)],
+        ["Newest ground", newest && E(newest.stadium), newest && mlink(newest, newest.date)],
+      ]) +
+      sec("Travel", [
+        [
+          "Longest single trip",
+          trip && `${num(trip.miles)} miles`,
+          trip && `${mlink(trip)} · ${E(trip.location)}`,
+        ],
+        [
+          "Most miles in a season",
+          milesS && milesS.s,
+          milesS && `${num(milesS.mi)} miles over ${milesS.n} games`,
+        ],
+        ["Most games in a season", gamesS && gamesS.s, gamesS && `${gamesS.n} games (all matches)`],
+      ]) +
+      sec("Referees", [
+        ["Most seen referee", ref && E(ref.r), ref && `${ref.n} games`],
+        [
+          "Best Coventry record with a referee (5+ games)",
+          luckyRef && E(luckyRef.t),
+          luckyRef && rec(luckyRef),
+        ],
+        [
+          "Worst Coventry record with a referee (5+ games)",
+          unluckyRef && E(unluckyRef.t),
+          unluckyRef && rec(unluckyRef),
+        ],
+      ]) +
+      `<p class="meta">Miles are estimated round trips. Streaks count the Coventry senior games I attended, in order.</p>`
+    );
   }
   $("records").innerHTML =
     '<h2>Records</h2><div class="tabs"><button class="on" data-r="headline">Headline</button><button data-r="matches">Matches</button><button data-r="players">Players</button><button data-r="teams">Teams</button><button data-r="grounds">Grounds</button><button data-r="seasons">Seasons</button><button data-r="milestones">Milestones</button></div><div id="recordBody"></div>';

@@ -1,0 +1,364 @@
+#!/usr/bin/env python3
+"""Rebuild the site's data file from the Football KPI workbook.
+
+Usage (from the repository folder):
+
+    python scripts/build_data.py "path/to/Football KPI.xlsx"
+
+It reads the workbook's saved values (no Excel needed) and writes
+data/football.json, which index.html loads. Every page on the site, including
+season lists, head-to-heads, player pages, records, ground progress and the
+match links, is worked out from that one file. So after adding matches to the
+workbook, run this script, commit data/football.json, and the whole site updates.
+
+Sheets used:
+  Visit Log                  one row per match (the master list)
+  Goal Events / Card Events  Coventry senior goals and cards
+  Player Minutes             Coventry senior line-ups and minutes
+  Opposition Appearances     opposition line-ups in Coventry senior games
+  Youth & Other Players / Goal Events / Cards   youth and other games
+  Stadium Tracker            the 92 grounds
+  Historic Grounds           demolished grounds
+  Away Fixtures              upcoming away games
+
+Requires: pip install openpyxl
+"""
+import datetime as dt
+import json
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+try:
+    import openpyxl
+except ImportError:
+    sys.exit("This script needs openpyxl. Install it with:  pip install openpyxl")
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "data" / "football.json"
+COV = "Coventry City"
+HEADER_ROW = 5  # data sheets have their column titles on row 5 (Stadium Tracker: row 4)
+
+
+# ---------------------------------------------------------------- helpers
+def to_date(v):
+    if isinstance(v, dt.datetime):
+        return v.date()
+    if isinstance(v, dt.date):
+        return v
+    if isinstance(v, (int, float)):  # Excel serial number
+        return (dt.datetime(1899, 12, 30) + dt.timedelta(days=float(v))).date()
+    if isinstance(v, str) and v.strip():
+        for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d %b %Y", "%d %B %Y"):
+            try:
+                return dt.datetime.strptime(v.strip()[:10] if fmt == "%Y-%m-%d" else v.strip(), fmt).date()
+            except ValueError:
+                pass
+    return None
+
+
+def fmt_date(v):
+    d = to_date(v)
+    return d.strftime("%d %b %Y") if d else ""
+
+
+def fmt_time(v):
+    if isinstance(v, (dt.time, dt.datetime)):
+        return v.strftime("%H:%M")
+    if isinstance(v, (int, float)) and 0 <= v < 1:  # Excel time fraction
+        mins = round(v * 24 * 60)
+        return f"{mins // 60:02d}:{mins % 60:02d}"
+    return str(v or "").strip()
+
+
+def num(v, default=0):
+    if v is None or v == "":
+        return default
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return default
+    return int(f) if f == int(f) else f
+
+
+def entry(v):
+    """An entry minute: a number where possible, else text such as '90+2'; blank stays ''."""
+    if v is None or v == "":
+        return ""
+    if isinstance(v, str):
+        v = v.strip()
+        return int(v) if v.isdigit() else v
+    return num(v)
+
+
+def text(v):
+    return "" if v is None else str(v).strip()
+
+
+def yes(v):
+    return text(v).lower() in ("yes", "y", "true")
+
+
+def minute(m, added=None):
+    """Return a minute as text, e.g. '57' or '90+4'."""
+    if m is None or m == "":
+        return ""
+    s = str(num(m, m)) if not isinstance(m, str) else m.strip()
+    a = num(added, 0)
+    return f"{s}+{a}" if a and "+" not in s else s
+
+
+def sheet_rows(wb, name, key="Match ID", header_row=HEADER_ROW):
+    """Rows of a sheet as dicts keyed by the row-5 column titles.
+
+    Stops reading columns at the first blank title, so side tables that some
+    sheets keep further to the right are ignored. Rows without `key` are skipped.
+    """
+    ws = wb[name]
+    it = ws.iter_rows(values_only=True)
+    for _ in range(header_row - 1):
+        next(it)
+    header = []
+    for h in next(it):
+        if h is None:
+            break
+        header.append(str(h).strip())
+    out = []
+    for r in it:
+        row = dict(zip(header, r[: len(header)]))
+        if key and not text(row.get(key)):
+            continue
+        out.append(row)
+    return out
+
+
+CARD_ICON = {"yellow": "🟨", "straight red": "🟥", "red": "🟥", "second yellow": "🟨🟥"}
+
+
+# ---------------------------------------------------------------- matches
+def build_matches(wb, previous):
+    goals, cards, lineups = defaultdict(list), defaultdict(list), defaultdict(lambda: {"home": [], "away": []})
+
+    for name in ("Goal Events", "Youth & Other Goal Events"):
+        for r in sheet_rows(wb, name):
+            goals[text(r["Match ID"])].append({
+                "team": text(r["Scoring Team"]), "player": text(r["Scorer"]),
+                "min": minute(r.get("Minute"), r.get("Added Time")), "icon": "⚽",
+                "pen": yes(r.get("Penalty?")), "og": yes(r.get("Own Goal?")),
+            })
+    for name in ("Card Events", "Youth & Other Cards"):
+        for r in sheet_rows(wb, name):
+            cards[text(r["Match ID"])].append({
+                "team": text(r["Team"]), "player": text(r["Player"]),
+                "min": minute(r.get("Minute")),
+                "icon": CARD_ICON.get(text(r.get("Card Type")).lower(), "🟨"),
+                "pen": False, "og": False,
+            })
+
+    # Opposition starters' substitution minutes are not held in the workbook;
+    # keep any already in the site data so they are not lost on a rebuild.
+    prev_off = {}
+    for m in previous.get("matches", []):
+        for p in m.get("hp", []) + m.get("ap", []):
+            if p.get("kind") == "opp" and p.get("off") not in ("", None):
+                prev_off[(m["id"], p["name"])] = p["off"]
+
+    visit = sheet_rows(wb, "Visit Log")
+    ha = {text(r["Match ID"]): r for r in visit}
+
+    for r in sheet_rows(wb, "Player Minutes"):
+        mid = text(r["Match ID"])
+        side = "home" if text(r.get("H/A")).upper().startswith("H") else "away"
+        role = text(r["Role"])
+        mins = num(r.get("Minutes"))
+        lineups[mid][side].append({
+            "name": text(r["Player"]), "role": role, "on": "",
+            "off": mins if role == "Starter" and 0 < mins < 90 else "",
+            "minutes": mins, "formation": text(r.get("Formation")), "kind": "cov",
+            "comp": text(r.get("Competition")),
+        })
+    for r in sheet_rows(wb, "Opposition Appearances"):
+        mid = text(r["Match ID"])
+        v = ha.get(mid)
+        side = "away" if v is not None and text(v["Home Team"]) == COV else "home"
+        on = r.get("On Minute")
+        lineups[mid][side].append({
+            "name": text(r["Player"]), "role": text(r["Role"]),
+            "on": entry(on),
+            "off": prev_off.get((mid, text(r["Player"])), ""),
+            "minutes": 90 if text(r["Role"]) == "Starter" else 0, "formation": "", "kind": "opp",
+        })
+    for r in sheet_rows(wb, "Youth & Other Players"):
+        mid = text(r["Match ID"])
+        side = "home" if text(r.get("Side")).lower().startswith("h") else "away"
+        on = r.get("On minute")
+        lineups[mid][side].append({
+            "name": text(r["Player"]), "role": text(r["Role"]),
+            "on": entry(on),
+            "off": prev_off.get((mid, text(r["Player"])), ""),
+            "minutes": 90 if text(r["Role"]) == "Starter" else 0, "formation": "", "kind": "opp",
+        })
+
+    matches = []
+    for r in visit:
+        mid = text(r["Match ID"])
+        cov = yes(r.get("Coventry Game?"))
+        res = text(r.get("Coventry Result"))
+        matches.append({
+            "id": mid,
+            "date": fmt_date(r["Visit Date"]),
+            "iso": (to_date(r["Visit Date"]) or dt.date.min).isoformat(),
+            "season": text(r.get("Season")),
+            "category": text(r.get("Game Category")) or ("Coventry City game" if cov else "Other"),
+            "home": text(r["Home Team"]), "away": text(r["Away Team"]),
+            "hs": num(r.get("Home Score")), "as": num(r.get("Away Score")),
+            "competition": text(r.get("Competition")), "round": text(r.get("Round")),
+            "stadium": text(r.get("Stadium")), "location": text(r.get("Stadium Location")),
+            "attendance": num(r.get("Attendance")),
+            "miles": round(num(r.get("Est. Round Trip Miles"))),
+            "opponent": text(r.get("Opponent")),
+            "cg": num(r.get("Coventry Goals")) if cov else 0,
+            "og": num(r.get("Opponent Goals")) if cov else 0,
+            "wdl": res[:1].upper() if cov and res else "",
+            "cov": cov,
+            "referee": text(r.get("Referee")),
+            "kickoff": fmt_time(r.get("Kick-off Time")),
+            "hc": text(r.get("Home Country")), "ac": text(r.get("Away Country")),
+            "shootout": text(r.get("Shootout result")),
+            "events": goals.get(mid, []) + cards.get(mid, []),
+            "hp": lineups[mid]["home"], "ap": lineups[mid]["away"],
+        })
+    matches.sort(key=lambda m: (m["iso"], m["id"]), reverse=True)
+    return matches
+
+
+# ---------------------------------------------------------------- grounds
+def build_grounds(wb):
+    grounds = []
+    for r in sheet_rows(wb, "Stadium Tracker", key="Club", header_row=4):
+        if text(r.get("League")) not in ("Premier League", "Championship", "League One", "League Two"):
+            continue
+        grounds.append({
+            "club": text(r["Club"]), "league": text(r["League"]), "stadium": text(r.get("Stadium")),
+            "city": text(r.get("City")), "capacity": num(r.get("Capacity")),
+            "visited": yes(r.get("Visited?")), "first": fmt_date(r.get("First Visit")),
+            "visits": num(r.get("Times Visited")),
+        })
+    return grounds
+
+
+def build_historic(wb):
+    """Historic Grounds lays each ground out as a 4-row card in a 4-column block."""
+    ws = wb["Historic Grounds"]
+    grid = [list(r) for r in ws.iter_rows(min_row=HEADER_ROW, values_only=True)]
+    out = []
+    for top in range(0, len(grid), 1):
+        for col, v in enumerate(grid[top]):
+            s = text(v)
+            if s and "(" in s and col % 4 == 0 and (top == 0 or not text(grid[top - 1][col])):
+                cell = lambda k: text(grid[top + k][col]) if top + k < len(grid) and col < len(grid[top + k]) else ""
+                out.append({"ground": s, "status": cell(1), "visits": cell(2), "dates": cell(3)})
+    return out
+
+
+def build_upcoming(wb, grounds):
+    known = {g["stadium"]: g["visited"] for g in grounds}
+    out = []
+    for r in sheet_rows(wb, "Away Fixtures", key="Opponent"):
+        ground = text(r.get("Stadium"))
+        out.append({
+            "date": fmt_date(r.get("Date")), "opp": text(r["Opponent"]), "ground": ground,
+            "visited": yes(r.get("Visited?")) if r.get("Visited?") is not None else known.get(ground, False),
+        })
+    return out
+
+
+# ---------------------------------------------------------------- derived
+def build_teams(matches, grounds):
+    teams = []
+    for g in grounds:
+        t = g["club"]
+        h = [m for m in matches if m["cov"] and m["opponent"] == t]
+        teams.append({
+            "team": t, "league": g["league"],
+            "apps": sum(1 for m in matches if t in (m["home"], m["away"])),
+            "h2h": len(h),
+            "w": sum(m["wdl"] == "W" for m in h), "d": sum(m["wdl"] == "D" for m in h),
+            "l": sum(m["wdl"] == "L" for m in h),
+            "gf": sum(m["cg"] for m in h), "ga": sum(m["og"] for m in h),
+        })
+    teams.sort(key=lambda t: -t["apps"])
+    return teams
+
+
+def build_clubrows(matches, grounds):
+    """Home & Away tracker: seen each club at home (h), away (a), and visited its ground (g)."""
+    out = []
+    for g in grounds:
+        c = g["club"]
+        out.append({
+            "club": c, "league": g["league"],
+            "h": any(m["cov"] and m["home"] == COV and m["away"] == c for m in matches),
+            "a": any(m["cov"] and m["away"] == COV and m["home"] == c for m in matches),
+            "g": g["visited"],
+        })
+    return out
+
+
+def build_players(matches):
+    P = defaultdict(lambda: {"cov": [], "opp": [], "goals": []})
+    for m in matches:
+        for side, team, other in (("hp", m["home"], m["away"]), ("ap", m["away"], m["home"])):
+            for p in m[side]:
+                if not p["name"]:
+                    continue
+                if p["kind"] == "cov":
+                    P[p["name"]]["cov"].append({
+                        "id": m["id"], "date": m["date"], "season": m["season"], "opp": m["opponent"],
+                        "comp": p.get("comp") or m["competition"], "role": p["role"], "min": p["minutes"],
+                    })
+                else:
+                    P[p["name"]]["opp"].append({
+                        "id": m["id"], "date": m["date"], "team": team, "opp": other,
+                        "role": p["role"], "on": p["on"],
+                    })
+        for e in m["events"]:
+            if e["icon"] == "⚽" and not e["og"] and e["player"]:
+                other = m["away"] if e["team"] == m["home"] else m["home"]
+                P[e["player"]]["goals"].append({
+                    "id": m["id"], "date": m["date"], "team": e["team"], "opp": other, "min": e["min"],
+                })
+    return [{"name": n, **P[n]} for n in sorted(P)]
+
+
+# ---------------------------------------------------------------- main
+def main():
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    src = Path(sys.argv[1])
+    previous = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
+    wb = openpyxl.load_workbook(src, read_only=True, data_only=True)
+
+    matches = build_matches(wb, previous)
+    grounds = build_grounds(wb)
+    data = {
+        "built": dt.datetime.now().strftime("%d %b %Y %H:%M"),
+        "source": src.name,
+        "matches": matches,
+        "players": build_players(matches),
+        "teams": build_teams(matches, grounds),
+        "grounds": grounds,
+        "clubrows": build_clubrows(matches, grounds),
+        "historic": build_historic(wb),
+        "upcoming": build_upcoming(wb, grounds),
+    }
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+    senior = [m for m in matches if m["category"] == "Coventry City game"]
+    print(f"Wrote {OUT.relative_to(ROOT)}: {len(matches)} matches ({len(senior)} Coventry senior), "
+          f"{len(data['players'])} players, latest {matches[0]['date']} {matches[0]['home']} v {matches[0]['away']}")
+
+
+if __name__ == "__main__":
+    main()

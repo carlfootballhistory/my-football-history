@@ -1,5 +1,5 @@
 {
- "_about": "Club badge image for each team, hotlinked from football-logos.cc (fan/editorial use; badges are trademarks of their clubs). Teams not listed get a placeholder shield. To change or remove one, edit or delete its line.",
+ "_about": "Club badge image for each team, hotlinked from football-logos.cc (fan/editorial use; badges are trademarks of their clubs). Teams not listed get a placeholder shield. To change or remove one, edit or delete its line. Entries starting assets/crests/ are badge files kept in this repo (from Wikipedia), for clubs football-logos.cc doesn't have.",
  "teams": {
   "1. FC Heidenheim": "https://assets.football-logos.cc/logos/germany/512x512/fc-heidenheim.d464a653.png",
   "AFC Ajax": "https://assets.football-logos.cc/logos/netherlands/512x512/ajax.36c3dd52.png",
@@ -30,7 +30,6 @@
   "Burnley": "https://assets.football-logos.cc/logos/england/512x512/burnley.f2860dab.png",
   "Burton Albion": "https://assets.football-logos.cc/logos/england/512x512/burton.56206a7c.png",
   "Bury": "https://assets.football-logos.cc/logos/england/512x512/bury.ab03b99d.png",
-  "CS Fola Esch": "https://assets.football-logos.cc/logos/luxembourg/512x512/fola.e21d21af.png",
   "Cardiff City": "https://assets.football-logos.cc/logos/england/512x512/cardiff-city.9d2e831b.png",
   "Carlisle United": "https://assets.football-logos.cc/logos/england/512x512/carlisle.71fa0396.png",
   "Charlton Athletic": "https://assets.football-logos.cc/logos/england/512x512/charlton.b2fc09ca.png",
@@ -88,6 +87,7 @@
   "Japan U23": "https://assets.football-logos.cc/logos/japan/512x512/japan-national-team.2aebfdef.png",
   "Jong AFC Ajax": "https://assets.football-logos.cc/logos/netherlands/512x512/ajax.36c3dd52.png",
   "Jong FC Utrecht": "https://assets.football-logos.cc/logos/netherlands/512x512/fc-utrecht.8a5a6c73.png",
+  "KSK Heist": "assets/crests/ksk-heist.png",
   "Kidderminster Harriers": "https://assets.football-logos.cc/logos/england/512x512/kidderminster-harriers.57881ff3.png",
   "Leeds United": "https://assets.football-logos.cc/logos/england/512x512/leeds-united.ce857129.png",
   "Leicester City": "https://assets.football-logos.cc/logos/england/512x512/leicester.b8fa3e74.png",
@@ -125,7 +125,6 @@
   "Preston North End": "https://assets.football-logos.cc/logos/england/512x512/preston-north-end.38d5b86b.png",
   "Queens Park Rangers": "https://assets.football-logos.cc/logos/england/512x512/queens-park-rangers.b0cd3c55.png",
   "RCD Espanyol": "https://assets.football-logos.cc/logos/spain/512x512/espanyol.4b49196a.png",
-  "Racing FC Union Luxembourg": "https://assets.football-logos.cc/logos/luxembourg/512x512/racing-union.ae563fd5.png",
   "Rapid București": "https://assets.football-logos.cc/logos/romania/512x512/rapid-bucuresti.bfafca10.png",
   "Reading": "https://assets.football-logos.cc/logos/england/512x512/reading.c23ba703.png",
   "Real Betis": "https://assets.football-logos.cc/logos/spain/512x512/real-betis.ff95aa03.png",
@@ -139,7 +138,6 @@
   "Sheffield Wednesday": "https://assets.football-logos.cc/logos/england/512x512/sheffield-wednesday.7ad23c20.png",
   "Shelbourne": "https://assets.football-logos.cc/logos/republic-of-ireland/512x512/shelbourne.c00dd816.png",
   "Shrewsbury Town": "https://assets.football-logos.cc/logos/england/512x512/shrewsbury.41248d2c.png",
-  "Sliema Wanderers": "https://assets.football-logos.cc/logos/malta/512x512/sliema.e422d9e2.png",
   "Sligo Rovers": "https://assets.football-logos.cc/logos/republic-of-ireland/512x512/sligo-rovers.7590dd4c.png",
   "South Korea U23": "https://assets.football-logos.cc/logos/south-korea/512x512/south-korea-national-team.e9b844d9.png",
   "Southampton": "https://assets.football-logos.cc/logos/england/512x512/southampton.5ffcd4b9.png",

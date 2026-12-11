@@ -141,6 +141,50 @@ function start() {
     if (b) tab(b.dataset.t);
   };
   // Next 5 games: Coventry fixtures plus any extra games, in date order, from today on
+  // My history against an upcoming opponent (or between the two teams of an extra game)
+  function oppHistory(f, venue) {
+    if (!f.home) return "<p>Opponent not known yet.</p>";
+    let link = (m) =>
+        `<a href="#${m.id}">${E(m.date)} · ${E(m.home)} ${m.hs}–${m.as} ${E(m.away)}</a> <span class="sub">${E(m.competition)}</span>`,
+      cov = f.home === "Coventry City" || f.away === "Coventry City",
+      opp = f.home === "Coventry City" ? f.away : f.home,
+      rows = (ms) => ms.map((m) => `<p class="hist ${m.wdl || ""}">${link(m)}</p>`).join(""),
+      rec = (ms) => {
+        let w = ms.filter((m) => m.wdl === "W").length,
+          d = ms.filter((m) => m.wdl === "D").length,
+          l = ms.filter((m) => m.wdl === "L").length,
+          gf = ms.reduce((a, m) => a + +m.cg, 0),
+          ga = ms.reduce((a, m) => a + +m.og, 0);
+        return `Played ${ms.length} · W${w} D${d} L${l} · goals ${gf}–${ga}`;
+      };
+    if (cov) {
+      let ms = DB.matches.filter((m) => m.cov && m.opponent === opp),
+        here = ms.filter((m) => m.stadium === venue),
+        other = DB.matches.filter((m) => !m.cov && (m.home === opp || m.away === opp));
+      return (
+        `<h3>My Coventry games against ${E(opp)}</h3>` +
+        (ms.length
+          ? `<p><b>${rec(ms)}</b>${here.length && here.length !== ms.length ? `<br><span class="sub">At ${E(venue)}: ${rec(here)}</span>` : ""}</p>${rows(ms)}`
+          : `<p>I haven't seen Coventry play ${E(opp)} yet.</p>`) +
+        (other.length ? `<h4>Other games I've seen ${E(opp)} in</h4>${rows(other)}` : "")
+      );
+    }
+    let both = DB.matches.filter(
+        (m) => [m.home, m.away].includes(f.home) && [m.home, m.away].includes(f.away),
+      ),
+      each = [f.home, f.away].map((t) => [t, DB.matches.filter((m) => m.home === t || m.away === t)]);
+    return (
+      (both.length
+        ? `<h3>Previous meetings I've seen</h3>${rows(both)}`
+        : "<p>I haven't seen these two teams play each other.</p>") +
+      each
+        .map(
+          ([t, ms]) =>
+            `<h4>${E(t)}: seen ${ms.length} time${ms.length === 1 ? "" : "s"}</h4>${rows(ms.filter((m) => !both.includes(m)))}`,
+        )
+        .join("")
+    );
+  }
   function nextMatches(n = 5) {
     let today = new Date().toISOString().slice(0, 10),
       logged = new Set(DB.matches.map((m) => m.iso + "|" + m.home + "|" + m.away)),
@@ -175,7 +219,7 @@ function start() {
         teams = f.home
           ? `<b>${E(f.home)}</b><span class="score">v</span><b>${E(f.away)}</b>`
           : `<b>${E(f.note || "Opponent to be confirmed")}</b><span></span><b></b>`;
-      return `<div class="next"><span><b>${E(day)}</b>${f.ko ? " · " + E(f.ko) : ""}<br><span class="sub">${E(f.competition || "")}</span></span>${teams}<span class="sub">${tag}${E(venue)}${venue && !seen ? ' <span class="tag new">New ground</span>' : ""}</span></div>`;
+      return `<details class="next-d"><summary class="next"><span><b>${E(day)}</b>${f.ko ? " · " + E(f.ko) : ""}<br><span class="sub">${E(f.competition || "")}</span></span>${teams}<span class="sub">${tag}${E(venue)}${venue && !seen ? ' <span class="tag new">New ground</span>' : ""}</span></summary><div class="detail">${oppHistory(f, venue)}</div></details>`;
     });
     return `<h2 style="margin-top:16px">Next ${list.length} matches</h2>${rows.join("")}<p class="meta">Kick-off times are UK time and can move for TV. Fixtures checked ${E(FIXTURES.checked || "")}. To add another game, put it under "extra" in data/fixtures.json.</p>`;
   }

@@ -801,7 +801,96 @@ function start() {
     );
   }
   $("youth").innerHTML = youthView();
-  $("other").innerHTML = "<h2>Other Games</h2>" + other.map(card).join("");
+  // ---- Other Games tab
+  let ogroup = "date",
+    ocountry = "";
+  function otherView() {
+    let loc = (m) =>
+        String(m.location || "")
+          .split(",")
+          .pop()
+          .trim() || "Unknown",
+      byDesc = [...other]
+        .filter((m) => !ocountry || loc(m) === ocountry)
+        .sort((a, b) => b.iso.localeCompare(a.iso)),
+      goals = other.reduce((a, m) => a + +m.hs + +m.as, 0),
+      countries = new Set(other.map(loc)),
+      grounds = new Set(other.map((m) => m.stadium)),
+      comps = new Set(other.map((m) => m.competition)),
+      att = other.filter((m) => +m.attendance),
+      biggest = [...att].sort((a, b) => +b.attendance - +a.attendance)[0],
+      far = [...other].sort((a, b) => (+b.miles || 0) - (+a.miles || 0))[0],
+      keyFn = { date: () => "", country: loc, competition: (m) => m.competition }[ogroup],
+      groups = [...group(byDesc, keyFn)].sort(
+        (a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]),
+      ),
+      ccOf = (c) => other.find((m) => loc(m) === c)?.hc;
+    return (
+      `<h2>Other Games</h2>` +
+      statCards([
+        [other.length, "Other games", "🌍", "not involving Coventry"],
+        [
+          countries.size,
+          "Countries",
+          "🗺️",
+          `${groups.length && ogroup === "country" ? E(groups[0][0]) + " most" : ""}`,
+        ],
+        [grounds.size, "Grounds", "🏟️", `${comps.size} competitions`],
+        [goals, "Goals seen", "⚽", `${(goals / other.length).toFixed(2)} per game`],
+        [
+          biggest ? Number(biggest.attendance).toLocaleString() : "–",
+          "Biggest crowd",
+          "👥",
+          biggest ? E(biggest.stadium) : "",
+        ],
+      ]) +
+      chart(
+        "Games by country",
+        [...group(other, loc)]
+          .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
+          .map(([c, ms]) => ({
+            label: c,
+            parts: [["B", ms.length]],
+            value: `${ms.length} game${ms.length === 1 ? "" : "s"}`,
+          })),
+      ) +
+      `<div class="tools"><div class="tabs" id="ogtabs" style="margin:0">${[
+        ["date", "Date order"],
+        ["country", "Group by country"],
+        ["competition", "Group by competition"],
+      ]
+        .map(([k, l]) => `<button class="${k === ogroup ? "on" : ""}" data-og="${k}">${l}</button>`)
+        .join("")}</div><select id="ocountry"><option value="">All countries</option>${[...countries]
+        .sort()
+        .map((c) => `<option${c === ocountry ? " selected" : ""}>${E(c)}</option>`)
+        .join(
+          "",
+        )}</select><span class="sub" style="align-self:center">${byDesc.length} game${byDesc.length === 1 ? "" : "s"} shown</span></div>` +
+      (ogroup === "date"
+        ? byDesc.map(card).join("")
+        : groups
+            .map(
+              ([k, ms]) =>
+                `<section class="og"><div class="og-head">${ogroup === "country" && ccOf(k) ? flag(ccOf(k)) : ""}<h3>${E(k)}</h3><span class="sub">${ms.length} game${ms.length === 1 ? "" : "s"} · ${ms.reduce((a, m) => a + +m.hs + +m.as, 0)} goals${ogroup !== "country" ? " · " + E([...new Set(ms.map(loc))].join(", ")) : ""}</span></div>${ms.map(card).join("")}</section>`,
+            )
+            .join("")) +
+      (far?.miles
+        ? `<p class="meta">Furthest trip: ${E(far.stadium)}, ${E(far.location)} · ${Number(far.miles).toLocaleString()} miles round trip.</p>`
+        : "")
+    );
+  }
+  $("other").innerHTML = otherView();
+  $("other").addEventListener("click", (e) => {
+    let b = e.target.closest("[data-og]");
+    if (!b) return;
+    ogroup = b.dataset.og;
+    $("other").innerHTML = otherView();
+  });
+  $("other").addEventListener("change", (e) => {
+    if (e.target.id !== "ocountry") return;
+    ocountry = e.target.value;
+    $("other").innerHTML = otherView();
+  });
   // ---- Records > Players: podium leaderboards
   function avatar(name, cov) {
     let clean = name.replace(/\s*†/, ""),
@@ -979,6 +1068,193 @@ function start() {
         : "<p>None yet.</p>")
     );
   }
+  // ---- Records > Teams: podium leaderboards
+  function badge(team) {
+    let t = TEAMS.find((x) => x.team === team);
+    if (t?.cc && t.cc !== "ENG") return `<span class="tbadge">${flag(t.cc)}</span>`;
+    let ini =
+        team
+          .replace(/\b(FC|AFC|CF|SC)\b/g, "")
+          .trim()
+          .split(/\s+/)
+          .map((w) => w[0])
+          .join("")
+          .slice(0, 3)
+          .toUpperCase() || team.slice(0, 2).toUpperCase(),
+      h = [...team].reduce((x, c) => (x * 31 + c.charCodeAt(0)) % 360, 11);
+    return `<span class="av tav" style="background:hsl(${h},40%,42%)">${E(ini)}</span>`;
+  }
+  function teamBoard(title, icon, rows, unit) {
+    rows = rows.filter((r) => r.v !== undefined && r.v !== null).slice(0, 10);
+    if (!rows.length) return "";
+    let pod = [rows[1], rows[0], rows[2]]
+      .map((r, i) =>
+        r
+          ? `<div class="pod p${[2, 1, 3][i]}">${badge(r.name)}<div class="pos">${[2, 1, 3][i]}</div><div class="pname">${teamLink(r.name)}</div><div class="pval">${r.label ?? r.v}</div><div class="sub">${r.sub ?? unit}</div></div>`
+          : "<div></div>",
+      )
+      .join("");
+    return `<section class="lb"><h3><span class="rico">${icon}</span>${title}</h3><div class="podium">${pod}</div>${
+      rows.length > 3
+        ? `<ol class="lb-rest">${rows
+            .slice(3)
+            .map(
+              (r, i) =>
+                `<li><span class="rk">${i + 4}</span>${badge(r.name)}<span>${teamLink(r.name)}${r.sub ? ` <span class="sub">${r.sub}</span>` : ""}</span><b>${r.label ?? r.v}</b></li>`,
+            )
+            .join("")}</ol>`
+        : ""
+    }</section>`;
+  }
+  function teamRecords() {
+    let rec = (o) => `W${o.w} D${o.d} L${o.l}`,
+      byName = (a, b) => a.t.localeCompare(b.t),
+      ops = opponents.map((o) => {
+        let run = 0,
+          bestRun = 0,
+          win = null,
+          loss = null;
+        for (let m of o.ms) {
+          run = m.wdl === "L" ? 0 : run + 1;
+          bestRun = Math.max(bestRun, run);
+          let mg = covMargin(m);
+          if (mg > 0 && (!win || mg >= covMargin(win))) win = m;
+          if (mg < 0 && (!loss || mg <= covMargin(loss))) loss = m;
+        }
+        return { ...o, bestRun, win, loss };
+      }),
+      R = (o, v, extra = {}) => ({ name: o.t, v, ...extra }),
+      min3 = ops.filter((o) => o.g >= 3),
+      score = (m) => `${E(m.home)} ${m.hs}–${m.as} ${E(m.away)}`,
+      players = TEAMS.filter((t) => t.team !== "Coventry City")
+        .map((t) => ({ t: t.team, n: teamPlayers(t.team).length, apps: t.apps }))
+        .sort((a, b) => b.n - a.n || byName(a, b));
+    return (
+      `<p class="meta">Coventry first-team games. Click any team for its tile on the Teams tab.</p>` +
+      `<h3>Head to head</h3><div class="lb-grid">` +
+      teamBoard(
+        "Most played opponents",
+        "⚔️",
+        [...ops].sort((a, b) => b.g - a.g || byName(a, b)).map((o) => R(o, o.g, { sub: rec(o) })),
+        "games",
+      ) +
+      teamBoard(
+        "Longest unbeaten run against",
+        "🔥",
+        [...ops]
+          .sort((a, b) => b.bestRun - a.bestRun || b.g - a.g || byName(a, b))
+          .map((o) => R(o, o.bestRun, { sub: `in a row · ${rec(o)}` })),
+        "games",
+      ) +
+      teamBoard(
+        "Best win rate (3+ games)",
+        "🏆",
+        [...min3]
+          .sort((a, b) => b.pct - a.pct || b.g - a.g || byName(a, b))
+          .map((o) => R(o, o.pct, { label: pct(o.w, o.g), sub: rec(o) })),
+        "",
+      ) +
+      teamBoard(
+        "Worst win rate (3+ games)",
+        "💔",
+        [...min3]
+          .sort((a, b) => a.pct - b.pct || b.l - a.l || byName(a, b))
+          .map((o) => R(o, o.pct, { label: pct(o.w, o.g), sub: rec(o) })),
+        "",
+      ) +
+      teamBoard(
+        "Most wins against",
+        "✅",
+        [...ops]
+          .sort((a, b) => b.w - a.w || a.g - b.g || byName(a, b))
+          .map((o) => R(o, o.w, { sub: `from ${o.g} games` })),
+        "wins",
+      ) +
+      teamBoard(
+        "Most defeats against",
+        "❌",
+        [...ops]
+          .sort((a, b) => b.l - a.l || a.g - b.g || byName(a, b))
+          .map((o) => R(o, o.l, { sub: `from ${o.g} games` })),
+        "defeats",
+      ) +
+      `</div><h3>Goals</h3><div class="lb-grid">` +
+      teamBoard(
+        "Most goals scored against",
+        "⚽",
+        [...ops]
+          .sort((a, b) => b.gf - a.gf || byName(a, b))
+          .map((o) => R(o, o.gf, { sub: `in ${o.g} games` })),
+        "goals",
+      ) +
+      teamBoard(
+        "Most goals conceded against",
+        "🥅",
+        [...ops]
+          .sort((a, b) => b.ga - a.ga || byName(a, b))
+          .map((o) => R(o, o.ga, { sub: `in ${o.g} games` })),
+        "goals",
+      ) +
+      teamBoard(
+        "Biggest win against each team",
+        "💪",
+        ops
+          .filter((o) => o.win)
+          .sort((a, b) => covMargin(b.win) - covMargin(a.win) || +b.win.cg - +a.win.cg)
+          .map((o) =>
+            R(o, covMargin(o.win), {
+              label: `${o.win.cg}–${o.win.og}`,
+              sub: `<a href="#${o.win.id}">${E(o.win.date)}</a>`,
+            }),
+          ),
+        "",
+      ) +
+      teamBoard(
+        "Heaviest defeat by each team",
+        "😩",
+        ops
+          .filter((o) => o.loss)
+          .sort((a, b) => covMargin(a.loss) - covMargin(b.loss) || +b.loss.og - +a.loss.og)
+          .map((o) =>
+            R(o, covMargin(o.loss), {
+              label: `${o.loss.cg}–${o.loss.og}`,
+              sub: `<a href="#${o.loss.id}">${E(o.loss.date)}</a>`,
+            }),
+          ),
+        "",
+      ) +
+      `</div><h3>Seen most</h3><div class="lb-grid">` +
+      teamBoard(
+        "Most different players seen",
+        "👥",
+        players.map((x) => ({ name: x.t, v: x.n, sub: `in ${x.apps} games` })),
+        "players",
+      ) +
+      teamBoard(
+        "Most seen teams (any game)",
+        "👀",
+        TEAMS.filter((t) => t.team !== "Coventry City")
+          .sort((a, b) => b.apps - a.apps || a.team.localeCompare(b.team))
+          .map((t) => ({ name: t.team, v: t.apps, sub: t.league })),
+        "games",
+      ) +
+      `</div><h3>Every opponent</h3>` +
+      T(
+        ["Opponent", ...RECORD_HEAD.slice(1)],
+        [...opponents].sort((a, b) => b.g - a.g || a.t.localeCompare(b.t)).map(teamRow),
+      )
+    );
+  }
+  $("records").addEventListener("click", (e) => {
+    let t = e.target.closest("[data-teamlink]");
+    if (!t) return;
+    tab("teams");
+    $("tq").value = t.dataset.teamlink;
+    teams();
+    let d = $("tt").querySelector(".tile");
+    if (d) d.open = true;
+    window.scrollTo(0, 0);
+  });
   function records(v = "headline") {
     let wins = senior.filter((m) => m.wdl === "W"),
       losses = senior.filter((m) => m.wdl === "L"),
@@ -1179,59 +1455,7 @@ function start() {
         )
       );
     }
-    if (v === "teams") {
-      let min3 = (o) => o.g >= 3,
-        mp = best(opponents, (o) => o.g),
-        mw = best(opponents, (o) => o.w),
-        ml = best(opponents, (o) => o.l),
-        bw = best(opponents, (o) => o.pct * 1000 + o.g, min3),
-        ww = best(opponents, (o) => -o.pct * 1000 + o.g, min3),
-        gs = best(opponents, (o) => o.gf),
-        unbeaten = best(
-          opponents,
-          (o) => o.g,
-          (o) => o.l === 0,
-        ),
-        seen = [
-          ...group(
-            chrono
-              .flatMap((m) => [m.home, m.away])
-              .filter((t) => t !== "Coventry City")
-              .map((t) => ({ t })),
-            (x) => x.t,
-          ),
-        ].map(([t, a]) => ({ t, n: a.length })),
-        ms = best(seen, (x) => x.n);
-      return (
-        cards([
-          ["Most played opponent", E(mp.t), `${mp.g} games · W${mp.w} D${mp.d} L${mp.l}`],
-          ["Most wins against", E(mw.t), `${mw.w} wins from ${mw.g}`],
-          ["Most defeats against", E(ml.t), `${ml.l} defeats from ${ml.g}`],
-          [
-            "Best record (3+ games)",
-            bw && E(bw.t),
-            bw && `${pct(bw.w, bw.g)} won · W${bw.w} D${bw.d} L${bw.l}`,
-          ],
-          [
-            "Worst record (3+ games)",
-            ww && E(ww.t),
-            ww && `${pct(ww.w, ww.g)} won · W${ww.w} D${ww.d} L${ww.l}`,
-          ],
-          ["Most goals scored against", E(gs.t), `${gs.gf} Coventry goals in ${gs.g} games`],
-          [
-            "Most games unbeaten against",
-            unbeaten && E(unbeaten.t),
-            unbeaten && `${unbeaten.g} games, never lost`,
-          ],
-          ["Most seen opposition team", E(ms.t), `${ms.n} games (any match)`],
-        ]) +
-        "<h3>Every opponent</h3>" +
-        T(
-          ["Opponent", ...RECORD_HEAD.slice(1)],
-          [...opponents].sort((a, b) => b.g - a.g || a.t.localeCompare(b.t)).map(teamRow),
-        )
-      );
-    }
+    if (v === "teams") return teamRecords();
     if (v === "grounds") {
       let g = [...group(chrono, (m) => m.stadium)].map(([s, ms]) => ({ s, ms, n: ms.length })),
         away = [
@@ -1721,6 +1945,8 @@ function start() {
     ];
   }
   function wdlRow(label, t) {
+    // works for tally() results (g) and Teams-tab rows (h2h); falls back to W+D+L
+    let g = t.g ?? t.h2h ?? t.w + t.d + t.l;
     return {
       label,
       parts: [
@@ -1728,7 +1954,7 @@ function start() {
         ["D", t.d],
         ["L", t.l],
       ],
-      value: `${t.g} · ${t.w}-${t.d}-${t.l} · ${t.g ? Math.round((100 * t.w) / t.g) : 0}%`,
+      value: `${g} · ${t.w}-${t.d}-${t.l} · ${g ? Math.round((100 * t.w) / g) : 0}%`,
     };
   }
   function seasonChart() {

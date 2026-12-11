@@ -1721,6 +1721,8 @@ function start() {
     ];
   }
   function wdlRow(label, t) {
+    // works for tally() results (g) and Teams-tab rows (h2h); falls back to W+D+L
+    let g = t.g ?? t.h2h ?? t.w + t.d + t.l;
     return {
       label,
       parts: [
@@ -1728,7 +1730,7 @@ function start() {
         ["D", t.d],
         ["L", t.l],
       ],
-      value: `${t.g} · ${t.w}-${t.d}-${t.l} · ${t.g ? Math.round((100 * t.w) / t.g) : 0}%`,
+      value: `${g} · ${t.w}-${t.d}-${t.l} · ${g ? Math.round((100 * t.w) / g) : 0}%`,
     };
   }
   function seasonChart() {

@@ -1,5 +1,5 @@
 {
-  "_about": "Hand-kept details for the In Memoriam tab that the workbook does not hold (date of birth and a second source). The register itself (who, date of death, first source) comes from the workbook's Player Memorials sheet. scripts/build_data.py merges the two; this file is never overwritten.",
+  "_about": "Hand-kept details for the In Memoriam tab that the workbook does not hold (date of birth and a second source). The register itself (who, date of death, first source) comes from the workbook's Player Memorials sheet. scripts/build_data.py merges the two; this file is never overwritten. An optional \"died\" value here overrides the workbook's date of death (used where Carl has confirmed a correction).",
   "George Baldock": {
     "born": "1993-03-09",
     "source2": [
@@ -20,7 +20,7 @@
       "ITV News: Cardiff City legend Peter Whittingham dies, aged 35",
       "https://itv.com/news/wales/2020-03-19/cardiff-city-legend-peter-whittingham-dies-aged-35"
     ],
-    "note": "Wikipedia gives 18 March 2020; Cardiff City announced the death on 19 March 2020, the date the workbook uses. Age 35 either way."
+    "died": "2020-03-18"
   },
   "Papa Bouba Diop": {
     "born": "1978-01-28",

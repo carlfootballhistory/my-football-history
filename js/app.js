@@ -253,22 +253,173 @@ function start() {
       .join("");
   }
   $("home").innerHTML = overview();
-  $("seasons").innerHTML =
-    `<div class="layout"><aside class="side">${seasons.map((s) => `<button data-season="${s}">${s}</button>`).join("")}</aside><div id="seasonBody"></div></div>`;
-  function season(s) {
-    $("seasons")
-      .querySelectorAll("[data-season]")
-      .forEach((b) => b.classList.toggle("on", b.dataset.season === s));
-    $("seasonBody").innerHTML =
-      `<h2>${s} Season</h2>` +
-      senior
-        .filter((m) => m.season === s)
-        .map(card)
-        .join("");
+  // ---- Seasons tab
+  const seasonOf = (iso) => {
+    let y = +iso.slice(0, 4),
+      m = +iso.slice(5, 7);
+    if (m < 7) y--;
+    return `${y}/${String(y + 1).slice(2)}`;
+  };
+  const ALL_SEASONS = (() => {
+    let first = +seasons[seasons.length - 1].slice(0, 4),
+      last = +seasons[0].slice(0, 4),
+      out = [];
+    for (let y = last; y >= first; y--) out.push(`${y}/${String(y + 1).slice(2)}`);
+    return out;
+  })();
+  const FIRST_AT = (() => {
+    let o = {};
+    [...DB.matches].sort((a, b) => a.iso.localeCompare(b.iso)).forEach((m) => (o[m.stadium] ||= m));
+    return o;
+  })();
+  function seasonTally(ms) {
+    let t = { g: ms.length, w: 0, d: 0, l: 0, gf: 0, ga: 0 };
+    ms.forEach((m) => {
+      t[m.wdl === "W" ? "w" : m.wdl === "D" ? "d" : "l"]++;
+      t.gf += +m.cg;
+      t.ga += +m.og;
+    });
+    return t;
   }
+  function scorersLine(m) {
+    let goals = (m.events || []).filter((e) => e.icon === "⚽"),
+      side = (team) =>
+        goals
+          .filter((e) => e.team === team)
+          .map((e) => `${E(e.player)}${e.pen ? " (pen)" : ""}${e.og ? " (og)" : ""} ${E(e.min)}′`)
+          .join(", ");
+    let h = side(m.home),
+      a = side(m.away),
+      bits = [h && `⚽ ${h}`, a && `⚽ ${a}`].filter(Boolean),
+      att = +m.attendance ? `👥 ${Number(m.attendance).toLocaleString()}` : "";
+    return bits.length || att
+      ? `<div class="scorers"><span>${bits.join(" &nbsp;|&nbsp; ") || "&nbsp;"}</span><span>${E(m.stadium)}${att ? " · " + att : ""}</span></div>`
+      : "";
+  }
+  function seasonCard(m) {
+    return card(m).replace("</summary>", scorersLine(m) + "</summary>");
+  }
+  function seasonPills(cur) {
+    return `<div class="spills">${ALL_SEASONS.map((s) => {
+      let ms = senior.filter((m) => m.season === s),
+        t = seasonTally(ms);
+      return `<button data-season="${s}" class="${s === cur ? "on" : ""}${ms.length ? "" : " empty"}" ${ms.length ? "" : "disabled"} title="${ms.length ? `${t.g} games · W${t.w} D${t.d} L${t.l}` : "No games"}">${s.replace("/", "–")}${ms.length ? `<span class="mini"><i class="W" style="flex:${t.w}"></i><i class="D" style="flex:${t.d}"></i><i class="L" style="flex:${t.l}"></i></span>` : '<span class="mini"></span>'}</button>`;
+    }).join("")}</div>`;
+  }
+  function seasonCompare() {
+    return chart(
+      "Compare all seasons",
+      ALL_SEASONS.map((s) => {
+        let t = seasonTally(senior.filter((m) => m.season === s));
+        return {
+          label: s,
+          parts: [
+            ["W", t.w],
+            ["D", t.d],
+            ["L", t.l],
+          ],
+          value: t.g ? `${t.g} games · ${Math.round((100 * t.w) / t.g)}% won · ${t.gf}–${t.ga}` : "–",
+        };
+      }),
+      { legend: wdlLegend() },
+    );
+  }
+  function season(s) {
+    let ms = senior.filter((m) => m.season === s),
+      asc = [...ms].sort((a, b) => a.iso.localeCompare(b.iso)),
+      t = seasonTally(ms),
+      all = DB.matches.filter((m) => seasonOf(m.iso) === s),
+      att = ms.filter((m) => +m.attendance),
+      avg = att.length ? Math.round(att.reduce((a, m) => a + +m.attendance, 0) / att.length) : 0,
+      miles = all.reduce((a, m) => a + (+m.miles || 0), 0),
+      newG = Object.values(FIRST_AT).filter((m) => seasonOf(m.iso) === s),
+      margin = (m) => +m.cg - +m.og,
+      bestW = [...ms].filter((m) => m.wdl === "W").sort((a, b) => margin(b) - margin(a) || +b.cg - +a.cg)[0],
+      worstL = [...ms].filter((m) => m.wdl === "L").sort((a, b) => margin(a) - margin(b) || +b.og - +a.og)[0],
+      crowd = [...att].sort((a, b) => +b.attendance - +a.attendance)[0],
+      sc = {};
+    ms.forEach((m) =>
+      (m.events || [])
+        .filter(
+          (e) =>
+            e.icon === "⚽" &&
+            e.team === "Coventry City" &&
+            !e.og &&
+            !/not (yet )?identified|unknown/i.test(e.player),
+        )
+        .forEach((e) => (sc[e.player] = (sc[e.player] || 0) + 1)),
+    );
+    let top = Object.entries(sc).sort((a, b) => b[1] - a[1]),
+      topN = top.length ? top.filter((x) => x[1] === top[0][1]) : [],
+      mline = (m) => `<a href="#${m.id}">${E(m.home)} ${m.hs}–${m.as} ${E(m.away)}</a>`;
+    $("seasonPicker").innerHTML = seasonPills(s);
+    $("seasonBody").innerHTML = ms.length
+      ? `<h2>${s.replace("/", "–")} season</h2>` +
+        statCards([
+          [t.g, "Coventry games", "⚽", `${all.length} games in all`],
+          [`W${t.w} D${t.d} L${t.l}`, "Record", "📊", `${Math.round((100 * t.w) / t.g)}% won`],
+          [`${t.gf}–${t.ga}`, "Goals", "🥅", `${(t.gf / t.g).toFixed(2)} scored per game`],
+          [
+            newG.length,
+            "New grounds",
+            "🏟️",
+            newG.length
+              ? E(
+                  newG
+                    .map((m) => m.stadium)
+                    .slice(0, 2)
+                    .join(", "),
+                ) + (newG.length > 2 ? "…" : "")
+              : "none this season",
+          ],
+          [
+            Math.round(miles).toLocaleString(),
+            "Miles travelled",
+            "🚗",
+            avg ? `avg crowd ${avg.toLocaleString()}` : "",
+          ],
+        ]) +
+        `<div class="form-wrap"><b>Form</b><div class="form">${asc
+          .map(
+            (m) =>
+              `<a class="fchip ${m.wdl}" href="#${m.id}" title="${E(m.date)} · ${E(m.home)} ${m.hs}–${m.as} ${E(m.away)}">${m.wdl}</a>`,
+          )
+          .join("")}</div><span class="sub">oldest → newest</span></div>` +
+        `<div class="records season-hl">${[
+          ["Best win", bestW && mline(bestW), bestW && `${E(bestW.date)} · ${E(bestW.competition)}`],
+          ["Worst defeat", worstL && mline(worstL), worstL && `${E(worstL.date)} · ${E(worstL.competition)}`],
+          [
+            "Top scorer seen",
+            topN.length ? topN.map((x) => plink(x[0])).join(", ") : null,
+            topN.length ? `${topN[0][1]} goal${topN[0][1] === 1 ? "" : "s"}` : "",
+          ],
+          [
+            "Biggest crowd",
+            crowd && `<a href="#${crowd.id}">${Number(crowd.attendance).toLocaleString()}</a>`,
+            crowd && `${E(crowd.home)} v ${E(crowd.away)} · ${E(crowd.stadium)}`,
+          ],
+          [
+            "First-time grounds",
+            newG.length ? newG.map((m) => `<a href="#${m.id}">${E(m.stadium)}</a>`).join(", ") : null,
+            newG.length ? `${newG.length} new this season` : "",
+          ],
+        ]
+          .filter((x) => x[1])
+          .map(
+            (x) =>
+              `<div class="record"><h3>${x[0]}</h3><p>${x[1]}<span class="meta">${x[2] || ""}</span></p></div>`,
+          )
+          .join("")}</div>` +
+        `<h3 class="sec">Games</h3>` +
+        ms.map(seasonCard).join("") +
+        seasonCompare()
+      : `<h2>${s}</h2><p>No Coventry games seen this season.</p>` + seasonCompare();
+    decorate($("seasonBody"));
+  }
+  $("seasons").innerHTML = `<h2>Seasons</h2><div id="seasonPicker"></div><div id="seasonBody"></div>`;
   $("seasons").onclick = (e) => {
     let b = e.target.closest("[data-season]");
-    if (b) season(b.dataset.season);
+    if (b && !b.disabled) season(b.dataset.season);
   };
   season(seasons[0]);
   // ---- Teams tab: every team I've seen, as tiles
@@ -820,7 +971,11 @@ function start() {
       att = other.filter((m) => +m.attendance),
       biggest = [...att].sort((a, b) => +b.attendance - +a.attendance)[0],
       far = [...other].sort((a, b) => (+b.miles || 0) - (+a.miles || 0))[0],
-      keyFn = { date: () => "", country: loc, competition: (m) => m.competition }[ogroup],
+      // International competitions (UEFA, Olympics, friendlies...) stay as one group; domestic ones are
+      // split by country so e.g. England's and Cyprus's "First Division" don't merge.
+      intl = (c) => /UEFA|Olympic|Friendl|International|World Cup|Euro|Nations|Champions|Super Cup/i.test(c),
+      compKey = (m) => (intl(m.competition) ? m.competition : `${m.competition}\u0001${loc(m)}`),
+      keyFn = { date: () => "", country: loc, competition: compKey }[ogroup],
       groups = [...group(byDesc, keyFn)].sort(
         (a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]),
       ),
@@ -871,7 +1026,11 @@ function start() {
         : groups
             .map(
               ([k, ms]) =>
-                `<section class="og"><div class="og-head">${ogroup === "country" && ccOf(k) ? flag(ccOf(k)) : ""}<h3>${E(k)}</h3><span class="sub">${ms.length} game${ms.length === 1 ? "" : "s"} · ${ms.reduce((a, m) => a + +m.hs + +m.as, 0)} goals${ogroup !== "country" ? " · " + E([...new Set(ms.map(loc))].join(", ")) : ""}</span></div>${ms.map(card).join("")}</section>`,
+                `<section class="og"><div class="og-head">${(() => {
+                  let [name, c] = k.split("\u0001"),
+                    fc = ogroup === "country" ? k : c;
+                  return `${fc && ccOf(fc) ? flag(ccOf(fc)) : ogroup === "competition" ? `<span class="og-intl">${/UEFA|Euro/i.test(name) ? "🇪🇺" : "🌍"}</span>` : ""}<h3>${E(name)}${c ? ` <span class="og-c">${E(c)}</span>` : ""}</h3>`;
+                })()}<span class="sub">${ms.length} game${ms.length === 1 ? "" : "s"} · ${((g) => `${g} goal${g === 1 ? "" : "s"}`)(ms.reduce((a, m) => a + +m.hs + +m.as, 0))}${ogroup !== "country" && !k.includes("\u0001") ? " · " + E([...new Set(ms.map(loc))].join(", ")) : ""}</span></div>${ms.map(card).join("")}</section>`,
             )
             .join("")) +
       (far?.miles

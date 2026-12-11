@@ -30,3 +30,11 @@ The script prints the number of matches and the latest one, so you can check it 
 ## In Memoriam tab
 
 The list of people comes from the workbook's **Player Memorials** sheet, which gives the date of death and the first source. Dates of birth and a second source are kept by hand in `data/memorial-extra.json`, because the workbook doesn't hold them. When someone is added to Player Memorials, add a matching entry to that file. The build script then works out their age and the last game you saw them in, whether they played, managed or refereed it.
+
+## Next matches
+
+The Overview's "Next 5 matches" list comes from `data/fixtures.json`, which you can edit on GitHub without running anything.
+
+- `coventry` holds Coventry's fixtures.
+- To add any other game you plan to go to, copy the `_example` entry into the `extra` list and fill it in. It will appear in date order.
+- Games drop off the list once their date has passed, or once the match has been logged from the workbook.

@@ -295,6 +295,87 @@ function start() {
       pct = (a, b) => (b ? Math.round((1000 * a) / b) / 10 : 0);
     return `<h3>${total} Grounds · ${done}/${total}</h3><div class="progress"><div class="fill blue" style="width:${pct(done, total)}%">${done} / ${total} Grounds Complete</div></div><h3>Home & Away · ${ha}/${rows.length}</h3><div class="progress"><div class="fill green" style="width:${pct(ha, rows.length)}%">${ha} / ${rows.length} Complete</div></div>`;
   }
+  // ---- Upcoming away fixtures and historic grounds (Teams & Grounds tab)
+  const MONTHS = {
+    Jan: 0,
+    Feb: 1,
+    Mar: 2,
+    Apr: 3,
+    May: 4,
+    Jun: 5,
+    Jul: 6,
+    Aug: 7,
+    Sep: 8,
+    Oct: 9,
+    Nov: 10,
+    Dec: 11,
+  };
+  function parseDay(t) {
+    let [d, m, y] = String(t).split(" ");
+    return new Date(+y, MONTHS[m], +d);
+  }
+  function isoOf(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+  function dateBlock(d) {
+    return `<div class="fx-date"><span class="fx-wd">${d.toLocaleDateString("en-GB", { weekday: "short" })}</span><span class="fx-day">${d.getDate()}</span><span class="fx-mon">${d.toLocaleDateString("en-GB", { month: "short", year: "numeric" })}</span></div>`;
+  }
+  function wdlChip(m) {
+    return `<span class="chip ${m.wdl || ""}">${m.wdl || "–"}</span>`;
+  }
+  function upcomingView() {
+    let now = new Date(),
+      today = new Date(now.getFullYear(), now.getMonth(), now.getDate()),
+      fx = FIXTURES.coventry || [],
+      all = DB.upcoming.map((x) => {
+        let d = parseDay(x.date),
+          iso = isoOf(d),
+          g = DB.grounds.find((g) => g.stadium === x.ground) || {},
+          f = fx.find((f) => f.date === iso && f.away === "Coventry City") || {},
+          played = DB.matches.find((m) => m.iso === iso && m.cov && m.opponent === x.opp),
+          seenHere = DB.matches.filter((m) => m.stadium === x.ground),
+          miles = seenHere.find((m) => +m.miles)?.miles,
+          days = Math.round((d - today) / 864e5);
+        return { ...x, d, iso, g, f, played, seenHere, miles, days };
+      }),
+      next = all.filter((x) => x.days >= 0 && !x.played),
+      newG = next.filter((x) => !x.visited),
+      done = DB.grounds.filter((g) => g.visited).length,
+      when = (n) =>
+        n === 0 ? "Today" : n === 1 ? "Tomorrow" : n < 60 ? `In ${n} days` : `In ${Math.round(n / 7)} weeks`,
+      card = (x) => {
+        let info = [x.f.competition, x.f.ko && "KO " + x.f.ko].filter(Boolean).join(" · "),
+          badge = x.visited
+            ? `<span class="tag">Been before · ${x.seenHere.length} visit${x.seenHere.length === 1 ? "" : "s"}</span>`
+            : '<span class="tag new">★ New ground</span>';
+        return `<details class="fx${x.visited ? "" : " fx-new"}"><summary>${dateBlock(x.d)}<div class="fx-main"><div class="fx-opp">${E(x.opp)} <span class="sub">v Coventry City</span></div><div>${E(x.ground)}${x.g.city ? `<span class="sub"> · ${E(x.g.city)}</span>` : ""}</div><div class="sub">${E(info || "Away")}${x.g.capacity ? ` · capacity ${Number(x.g.capacity).toLocaleString()}` : ""}${x.miles ? ` · ≈${Number(x.miles).toLocaleString()} miles round trip` : ""}</div></div><div class="fx-side"><div class="fx-count">${when(x.days)}</div>${badge}</div></summary><div class="detail">${oppHistory({ home: x.opp, away: "Coventry City" }, x.ground)}</div></details>`;
+      };
+    return (
+      `<div class="cards fx-sum"><div class="card"><div class="big">${next.length}</div>Away games to come</div><div class="card"><div class="big">${newG.length}</div>New grounds among them</div><div class="card"><div class="big">${done}→${done + newG.length}</div>Grounds (of 92) if I go to all</div><div class="card"><div class="big">${next[0] ? E(when(next[0].days)) : "–"}</div>${next[0] ? "Next: " + E(next[0].opp) : "No games listed"}</div></div>` +
+      `<h3 class="fx-h">Coming up</h3>${next.map(card).join("") || "<p>No upcoming away fixtures listed.</p>"}` +
+      `<p class="meta">Away fixtures from the workbook's Away Fixtures sheet. Games already played drop off automatically. Click a game to see my record against that team.</p>`
+    );
+  }
+  function historicView() {
+    return `<div class="hist-grid">${DB.historic
+      .map((x) => {
+        let name = x.ground.replace(/\s*\((Demolished|Closed)\)/i, ""),
+          [club, state] = String(x.status)
+            .split("•")
+            .map((t) => t.trim()),
+          ms = DB.matches.filter((m) => m.stadium === x.ground).sort((a, b) => a.iso.localeCompare(b.iso)),
+          cov = ms.filter((m) => m.cov),
+          w = cov.filter((m) => m.wdl === "W").length,
+          d = cov.filter((m) => m.wdl === "D").length,
+          l = cov.filter((m) => m.wdl === "L").length,
+          yrs = ms.length ? [ms[0].iso.slice(0, 4), ms.at(-1).iso.slice(0, 4)] : [],
+          span = yrs.length ? (yrs[0] === yrs[1] ? yrs[0] : yrs.join("–")) : "";
+        return `<div class="hg"><div class="hg-head"><div><h3>${E(name)}</h3><div class="sub">${E(club || "")}</div></div><span class="tag gone">${E(state || "Demolished")}</span></div><div class="hg-stats"><div><b>${ms.length || E(x.visits)}</b><span>game${ms.length === 1 ? "" : "s"} seen</span></div><div><b>${E(span || "–")}</b><span>${yrs[0] === yrs[1] ? "year" : "years"}</span></div>${cov.length ? `<div><b>W${w} D${d} L${l}</b><span>Coventry record</span></div>` : ""}</div>${ms.map((m) => `<p class="hist ${m.wdl || ""}">${wdlChip(m)}<a href="#${m.id}">${E(m.date)} · ${E(m.home)} ${m.hs}–${m.as} ${E(m.away)}</a> <span class="sub">${E(m.competition)}</span></p>`).join("")}</div>`;
+      })
+      .join(
+        "",
+      )}</div><p class="meta">Grounds I've been to that no longer host league football. From the workbook's Historic Grounds sheet.</p>`;
+  }
   function gview(v) {
     if (v === "clubs")
       $("gb").innerHTML =
@@ -322,18 +403,8 @@ function start() {
             `<tr><td>${E(g.club)}</td><td>${E(g.stadium)}</td><td>${E(g.city)}</td><td>${Number(g.capacity).toLocaleString()}</td><td>${g.visits}</td></tr>`,
         ),
       );
-    else if (v === "historic")
-      $("gb").innerHTML = DB.historic
-        .map((x) => `<div class="panel"><h3>${E(x.ground)}</h3><p>${E(x.status)} · ${E(x.visits)}</p></div>`)
-        .join("");
-    else
-      $("gb").innerHTML = T(
-        ["Date", "Opponent", "Ground", "Status"],
-        DB.upcoming.map(
-          (x) =>
-            `<tr><td>${E(x.date)}</td><td>${E(x.opp)}</td><td>${E(x.ground)}</td><td>${x.visited ? "Visited" : "New ground"}</td></tr>`,
-        ),
-      );
+    else if (v === "historic") $("gb").innerHTML = historicView();
+    else $("gb").innerHTML = upcomingView();
     sort($("gb"));
   }
   $("grounds").onclick = (e) => {

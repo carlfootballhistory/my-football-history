@@ -2729,6 +2729,15 @@ Promise.all([
     DB = d;
     if (f) FIXTURES = f;
     if (c?.teams) CRESTS = c.teams;
+    if (CRESTS_ON && CRESTS["Coventry City"]) {
+      let hc = document.querySelector("header svg.crest"),
+        img = new Image();
+      img.className = "crest";
+      img.alt = "Coventry City";
+      img.referrerPolicy = "no-referrer";
+      img.onload = () => hc && hc.replaceWith(img);
+      img.src = CRESTS["Coventry City"];
+    }
     start();
   })
   .catch((err) => {

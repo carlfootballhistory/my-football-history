@@ -820,7 +820,11 @@ function start() {
       att = other.filter((m) => +m.attendance),
       biggest = [...att].sort((a, b) => +b.attendance - +a.attendance)[0],
       far = [...other].sort((a, b) => (+b.miles || 0) - (+a.miles || 0))[0],
-      keyFn = { date: () => "", country: loc, competition: (m) => m.competition }[ogroup],
+      // International competitions (UEFA, Olympics, friendlies...) stay as one group; domestic ones are
+      // split by country so e.g. England's and Cyprus's "First Division" don't merge.
+      intl = (c) => /UEFA|Olympic|Friendl|International|World Cup|Euro|Nations|Champions|Super Cup/i.test(c),
+      compKey = (m) => (intl(m.competition) ? m.competition : `${m.competition}\u0001${loc(m)}`),
+      keyFn = { date: () => "", country: loc, competition: compKey }[ogroup],
       groups = [...group(byDesc, keyFn)].sort(
         (a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]),
       ),
@@ -871,7 +875,11 @@ function start() {
         : groups
             .map(
               ([k, ms]) =>
-                `<section class="og"><div class="og-head">${ogroup === "country" && ccOf(k) ? flag(ccOf(k)) : ""}<h3>${E(k)}</h3><span class="sub">${ms.length} game${ms.length === 1 ? "" : "s"} · ${ms.reduce((a, m) => a + +m.hs + +m.as, 0)} goals${ogroup !== "country" ? " · " + E([...new Set(ms.map(loc))].join(", ")) : ""}</span></div>${ms.map(card).join("")}</section>`,
+                `<section class="og"><div class="og-head">${(() => {
+                  let [name, c] = k.split("\u0001"),
+                    fc = ogroup === "country" ? k : c;
+                  return `${fc && ccOf(fc) ? flag(ccOf(fc)) : ""}<h3>${E(name)}${c ? ` <span class="og-c">${E(c)}</span>` : ""}</h3>`;
+                })()}<span class="sub">${ms.length} game${ms.length === 1 ? "" : "s"} · ${((g) => `${g} goal${g === 1 ? "" : "s"}`)(ms.reduce((a, m) => a + +m.hs + +m.as, 0))}${ogroup !== "country" && !k.includes("\u0001") ? " · " + E([...new Set(ms.map(loc))].join(", ")) : ""}</span></div>${ms.map(card).join("")}</section>`,
             )
             .join("")) +
       (far?.miles

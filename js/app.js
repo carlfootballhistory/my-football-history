@@ -33,6 +33,8 @@ const FLAGS = {
   ROU: ["ro", "Romania"],
   LVA: ["lv", "Latvia"],
   FRA: ["fr", "France"],
+  MON: ["mc", "Monaco"],
+  MCO: ["mc", "Monaco"],
   CRO: ["hr", "Croatia"],
   DEN: ["dk", "Denmark"],
   POR: ["pt", "Portugal"],
@@ -224,17 +226,31 @@ function start() {
     return `<h2 style="margin-top:16px">Next ${list.length} matches</h2>${rows.join("")}<p class="meta">Kick-off times are UK time and can move for TV. Fixtures checked ${E(FIXTURES.checked || "")}. To add another game, put it under "extra" in data/fixtures.json.</p>`;
   }
   function overview() {
-    return `<h2>Overview</h2><div class="cards">${[
-      [senior.length, "Senior matches"],
-      [DB.players.length, "Players"],
-      [DB.teams.length, "Teams"],
-      [DB.grounds.filter((g) => g.visited).length + "/92", "Grounds"],
-      [DB.matches.length, "All matches"],
+    let teamCount = new Set(DB.matches.flatMap((m) => [m.home, m.away])).size;
+    return `<h2>Overview</h2><div class="cards stat-cards">${[
+      [senior.length, "Senior matches", "⚽", "Coventry first-team games"],
+      [DB.players.length.toLocaleString(), "Players", "👥", "Seen in the flesh"],
+      [teamCount, "Teams", "🛡️", "Clubs and countries"],
+      [DB.grounds.filter((g) => g.visited).length + "/92", "Grounds", "🏟️", "League grounds visited"],
+      [DB.matches.length, "All matches", "📅", "Every game I've been to"],
     ]
-      .map((x) => `<div class="card"><div class="big">${x[0]}</div>${x[1]}</div>`)
+      .map(
+        (x) =>
+          `<div class="card"><span class="ico">${x[2]}</span><div><div class="big">${x[0]}</div><b>${x[1]}</b><div class="sub">${x[3]}</div></div></div>`,
+      )
       .join(
         "",
       )}</div><h2>Recent Coventry senior matches</h2>${senior.slice(0, 5).map(card).join("")}${nextMatches()}<p class="meta">Data updated ${E(DB.built || "")}${DB.source ? " from " + E(DB.source) : ""} · latest match ${E(DB.matches[0]?.date)}</p>`;
+  }
+  {
+    let yrs = DB.matches.map((m) => m.iso).sort();
+    $("hstats").innerHTML = [
+      [DB.matches.length, "games"],
+      [DB.grounds.filter((g) => g.visited).length + "/92", "grounds"],
+      ["Since " + yrs[0].slice(0, 4), ""],
+    ]
+      .map((x) => `<span><b>${x[0]}</b> ${x[1]}</span>`)
+      .join("");
   }
   $("home").innerHTML = overview();
   $("seasons").innerHTML =

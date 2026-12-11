@@ -254,7 +254,7 @@ function start() {
   }
   $("grounds").onclick = (e) => {
     let b = e.target.closest("[data-g]");
-    if (b) gview(b.dataset.g);
+    if (b) (gview(b.dataset.g), onTab($("grounds"), "data-g", b.dataset.g));
   };
   gview("clubs");
   let pf = "all";
@@ -396,9 +396,428 @@ function start() {
               `<tr><td>${x[0]}</td><td>${E(x[1].name)}</td><td>${x[0].includes("opposition") ? x[1].goals.filter((g) => g.team !== "Coventry City").length : x[2]}</td></tr>`,
           ),
         );
-    else
-      $("recordBody").innerHTML =
-        '<div class="panel">' + E(v) + " records calculated from linked archive data.</div>";
+    else $("recordBody").innerHTML = moreRecords(v);
+    onTab($("records"), "data-r", v);
+    sort($("recordBody"));
+  }
+  // ---- Extra Records and Statistics tabs, all worked out from DB.matches ----
+  const byDate = (a, b) => (a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : a.id < b.id ? -1 : 1);
+  const chrono = [...DB.matches].sort(byDate),
+    seniorAsc = chrono.filter((m) => m.category === "Coventry City game"),
+    country = (m) =>
+      String(m.location || "")
+        .split(",")
+        .pop()
+        .trim() || "Unknown",
+    num = (x) => Number(x || 0).toLocaleString(),
+    line = (m) => `${m.home} ${m.hs}–${m.as} ${m.away}`,
+    mlink = (m, t) => (m ? `<a href="#${m.id}">${E(t ?? line(m))}</a>` : "—"),
+    pct = (a, b) => (b ? Math.round((100 * a) / b) + "%" : "—");
+  // item with the highest score (the most recent one wins ties, as on the Headline tab)
+  function best(list, score, filter = () => true) {
+    let top = null,
+      s = -Infinity;
+    for (let x of list) if (filter(x) && score(x) >= s) ((s = score(x)), (top = x));
+    return top;
+  }
+  // competition names grouped the way the workbook's Competition Analysis does
+  function compName(m) {
+    let c = String(m.competition || "");
+    c = { "League Cup": "EFL Cup", "Football League Trophy": "EFL Trophy" }[c] || c;
+    if (/play-?off/i.test(m.round || "") && ["Championship", "League One", "League Two"].includes(c))
+      c += " Play-offs";
+    return c;
+  }
+  const dayNo = (m) => Date.parse(m.iso) / 864e5;
+  function tally(ms) {
+    let r = { g: ms.length, w: 0, d: 0, l: 0, gf: 0, ga: 0 };
+    ms.forEach((m) => {
+      r[m.wdl === "W" ? "w" : m.wdl === "D" ? "d" : "l"]++;
+      r.gf += +m.cg;
+      r.ga += +m.og;
+    });
+    r.pct = r.g ? r.w / r.g : 0;
+    return r;
+  }
+  function group(ms, key) {
+    let g = new Map();
+    ms.forEach((m) => {
+      let k = key(m);
+      if (!g.has(k)) g.set(k, []);
+      g.get(k).push(m);
+    });
+    return g;
+  }
+  function cards(list) {
+    return (
+      '<div class="records">' +
+      list
+        .filter((x) => x[1] !== null && x[1] !== undefined)
+        .map(
+          (x) =>
+            `<div class="record"><h3>${x[0]}</h3><p>${x[1]}<span class="meta">${x[2] || ""}</span></p></div>`,
+        )
+        .join("") +
+      "</div>"
+    );
+  }
+  const when = (m) => `${E(m.date)} · ${E(m.competition)}`;
+  const matchCard = (title, m, extra) => [
+    title,
+    m ? mlink(m) : null,
+    m ? (extra ? extra + " · " : "") + when(m) : "",
+  ];
+  const covMargin = (m) => +m.cg - +m.og;
+  const opponents = [...group(seniorAsc, (m) => m.opponent)].map(([t, ms]) => ({ t, ms, ...tally(ms) }));
+  const seasonRows = seasons.map((s) => ({ s, ...tally(senior.filter((m) => m.season === s)) }));
+  const teamRow = (o) =>
+    `<tr><td>${E(o.t)}</td><td>${o.g}</td><td>${o.w}</td><td>${o.d}</td><td>${o.l}</td><td>${o.gf}</td><td>${o.ga}</td><td>${pct(o.w, o.g)}</td></tr>`;
+  const RECORD_HEAD = ["", "Games", "W", "D", "L", "GF", "GA", "Win %"];
+
+  function moreRecords(v) {
+    if (v === "matches") {
+      let wins = seniorAsc.filter((m) => m.wdl === "W"),
+        top10 = [...wins].sort((a, b) => covMargin(b) - covMargin(a) || +b.cg - +a.cg).slice(0, 10);
+      return (
+        cards([
+          matchCard(
+            "Biggest home win",
+            best(wins, covMargin, (m) => m.home === "Coventry City"),
+          ),
+          matchCard(
+            "Biggest away win",
+            best(wins, covMargin, (m) => m.away === "Coventry City"),
+          ),
+          matchCard(
+            "Heaviest defeat",
+            best(
+              seniorAsc,
+              (m) => -covMargin(m),
+              (m) => m.wdl === "L",
+            ),
+          ),
+          matchCard(
+            "Highest-scoring game",
+            best(seniorAsc, (m) => +m.hs + +m.as),
+          ),
+          matchCard(
+            "Highest-scoring draw",
+            best(
+              seniorAsc,
+              (m) => +m.hs,
+              (m) => m.wdl === "D",
+            ),
+          ),
+          matchCard(
+            "Most Coventry goals",
+            best(seniorAsc, (m) => +m.cg),
+          ),
+          matchCard(
+            "Longest trip (any game)",
+            best(chrono, (m) => +m.miles),
+            num(best(chrono, (m) => +m.miles)?.miles) + " miles round trip",
+          ),
+          matchCard(
+            "Biggest crowd (any game)",
+            best(chrono, (m) => +m.attendance),
+            num(best(chrono, (m) => +m.attendance)?.attendance),
+          ),
+          matchCard(
+            "Most cards in a game",
+            best(seniorAsc, (m) => m.events.filter((e) => e.icon !== "⚽").length),
+            best(seniorAsc, (m) => m.events.filter((e) => e.icon !== "⚽").length)?.events.filter(
+              (e) => e.icon !== "⚽",
+            ).length + " cards",
+          ),
+        ]) +
+        "<h3>Ten biggest wins</h3>" +
+        T(
+          ["Date", "Match", "Competition", "Margin"],
+          top10.map(
+            (m) =>
+              `<tr><td>${E(m.date)}</td><td>${mlink(m)}</td><td>${E(m.competition)}</td><td>+${covMargin(m)}</td></tr>`,
+          ),
+        )
+      );
+    }
+    if (v === "teams") {
+      let min3 = (o) => o.g >= 3,
+        mp = best(opponents, (o) => o.g),
+        mw = best(opponents, (o) => o.w),
+        ml = best(opponents, (o) => o.l),
+        bw = best(opponents, (o) => o.pct * 1000 + o.g, min3),
+        ww = best(opponents, (o) => -o.pct * 1000 + o.g, min3),
+        gs = best(opponents, (o) => o.gf),
+        unbeaten = best(
+          opponents,
+          (o) => o.g,
+          (o) => o.l === 0,
+        ),
+        seen = [
+          ...group(
+            chrono
+              .flatMap((m) => [m.home, m.away])
+              .filter((t) => t !== "Coventry City")
+              .map((t) => ({ t })),
+            (x) => x.t,
+          ),
+        ].map(([t, a]) => ({ t, n: a.length })),
+        ms = best(seen, (x) => x.n);
+      return (
+        cards([
+          ["Most played opponent", E(mp.t), `${mp.g} games · W${mp.w} D${mp.d} L${mp.l}`],
+          ["Most wins against", E(mw.t), `${mw.w} wins from ${mw.g}`],
+          ["Most defeats against", E(ml.t), `${ml.l} defeats from ${ml.g}`],
+          [
+            "Best record (3+ games)",
+            bw && E(bw.t),
+            bw && `${pct(bw.w, bw.g)} won · W${bw.w} D${bw.d} L${bw.l}`,
+          ],
+          [
+            "Worst record (3+ games)",
+            ww && E(ww.t),
+            ww && `${pct(ww.w, ww.g)} won · W${ww.w} D${ww.d} L${ww.l}`,
+          ],
+          ["Most goals scored against", E(gs.t), `${gs.gf} Coventry goals in ${gs.g} games`],
+          [
+            "Most games unbeaten against",
+            unbeaten && E(unbeaten.t),
+            unbeaten && `${unbeaten.g} games, never lost`,
+          ],
+          ["Most seen opposition team", E(ms.t), `${ms.n} games (any match)`],
+        ]) +
+        "<h3>Every opponent</h3>" +
+        T(
+          ["Opponent", ...RECORD_HEAD.slice(1)],
+          [...opponents].sort((a, b) => b.g - a.g || a.t.localeCompare(b.t)).map(teamRow),
+        )
+      );
+    }
+    if (v === "grounds") {
+      let g = [...group(chrono, (m) => m.stadium)].map(([s, ms]) => ({ s, ms, n: ms.length })),
+        away = [
+          ...group(
+            seniorAsc.filter((m) => m.away === "Coventry City"),
+            (m) => m.stadium,
+          ),
+        ].map(([s, ms]) => ({ s, ms, n: ms.length })),
+        mv = best(g, (x) => x.n),
+        ma = best(away, (x) => x.n),
+        newest = best(g, (x) => dayNo(x.ms[0])),
+        gaps = g.flatMap((x) =>
+          x.ms.slice(1).map((m, i) => ({ s: x.s, a: x.ms[i], b: m, d: dayNo(m) - dayNo(x.ms[i]) })),
+        ),
+        gap = best(gaps, (x) => x.d),
+        miles = chrono.reduce((a, m) => a + +m.miles, 0),
+        crowd = best(g, (x) => Math.max(...x.ms.map((m) => +m.attendance || 0))),
+        countries = new Set(chrono.map(country));
+      return (
+        cards([
+          ["Grounds visited", g.length, `in ${countries.size} countries`],
+          ["Estimated miles travelled", num(miles), `round trips for all ${chrono.length} games (estimate)`],
+          [
+            "Longest gap between visits",
+            gap && E(gap.s),
+            gap && `${num(gap.d)} days · ${mlink(gap.a, gap.a.date)} to ${mlink(gap.b, gap.b.date)}`,
+          ],
+          ["Most visited ground", E(mv.s), `${mv.n} games`],
+          ["Most visited away ground", ma && E(ma.s), ma && `${ma.n} Coventry away games`],
+          ["Newest ground", E(newest.s), `first visit ${mlink(newest.ms[0], newest.ms[0].date)}`],
+          ["First ground", E(chrono[0].stadium), mlink(chrono[0], chrono[0].date)],
+          [
+            "Biggest crowd at a ground",
+            E(crowd.s),
+            num(Math.max(...crowd.ms.map((m) => +m.attendance || 0))),
+          ],
+        ]) +
+        "<h3>Every ground</h3>" +
+        T(
+          ["Ground", "Location", "Games", "First visit", "Last visit"],
+          [...g]
+            .sort((a, b) => b.n - a.n || a.s.localeCompare(b.s))
+            .map(
+              (x) =>
+                `<tr><td>${E(x.s)}</td><td>${E(x.ms[0].location)}</td><td>${x.n}</td><td>${mlink(x.ms[0], x.ms[0].date)}</td><td>${mlink(x.ms[x.n - 1], x.ms[x.n - 1].date)}</td></tr>`,
+            ),
+        )
+      );
+    }
+    if (v === "seasons") {
+      let full = seasonRows.filter((r) => r.g >= 10),
+        mg = best(seasonRows, (r) => r.g),
+        mw = best(seasonRows, (r) => r.w),
+        bp = best(full, (r) => r.pct),
+        mgf = best(seasonRows, (r) => r.gf),
+        ml = best(seasonRows, (r) => r.l),
+        lc = best(full, (r) => -r.ga / r.g);
+      return (
+        cards([
+          ["Most games in a season", mg.s, `${mg.g} games`],
+          ["Most wins in a season", mw.s, `${mw.w} wins from ${mw.g}`],
+          ["Best win rate (10+ games)", bp && bp.s, bp && `${pct(bp.w, bp.g)} · W${bp.w} D${bp.d} L${bp.l}`],
+          ["Most Coventry goals seen", mgf.s, `${mgf.gf} goals in ${mgf.g} games`],
+          ["Meanest defence (10+ games)", lc && lc.s, lc && `${lc.ga} conceded in ${lc.g} games`],
+          ["Most defeats in a season", ml.s, `${ml.l} defeats from ${ml.g}`],
+        ]) +
+        "<h3>Season by season</h3>" +
+        T(
+          ["Season", ...RECORD_HEAD.slice(1)],
+          seasonRows.map((r) => teamRow({ ...r, t: r.s })),
+        )
+      );
+    }
+    if (v === "milestones") {
+      let rows = [],
+        add = (label, m) => m && rows.push([label, m]);
+      [1, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500].forEach((n) =>
+        add(`${n === 1 ? "First" : n + "th"} match (any game)`, chrono[n - 1]),
+      );
+      [1, 50, 100, 150, 200, 250, 300, 350, 400].forEach((n) =>
+        add(`${n === 1 ? "First" : n + "th"} Coventry senior match`, seniorAsc[n - 1]),
+      );
+      add(
+        "First Coventry away game",
+        seniorAsc.find((m) => m.away === "Coventry City"),
+      );
+      add(
+        "First Coventry win",
+        seniorAsc.find((m) => m.wdl === "W"),
+      );
+      add(
+        "First game abroad",
+        chrono.find((m) => !["England", "Wales", "Scotland"].includes(country(m))),
+      );
+      add(
+        "First youth game",
+        chrono.find((m) => m.category === "Coventry Youth"),
+      );
+      let goals = 0;
+      const marks = [1, 100, 250, 500, 750, 1000];
+      seniorAsc.forEach((m) => {
+        let before = goals;
+        goals += +m.cg;
+        marks
+          .filter((k) => before < k && goals >= k)
+          .forEach((k) => add(`${k === 1 ? "First" : k + "th"} Coventry goal seen`, m));
+      });
+      rows.sort((a, b) => byDate(a[1], b[1]));
+      return T(
+        ["Milestone", "Date", "Match", "Competition"],
+        rows.map(
+          ([l, m]) =>
+            `<tr><td>${l}</td><td>${E(m.date)}</td><td>${mlink(m)}</td><td>${E(m.competition)}</td></tr>`,
+        ),
+      );
+    }
+    return "";
+  }
+
+  function goalCards() {
+    let ev = [];
+    seniorAsc.forEach((m) =>
+      m.events
+        .filter((e) => e.icon === "⚽")
+        .forEach((e) => ev.push({ ...e, m, cov: e.team === "Coventry City" })),
+    );
+    let cov = ev.filter((e) => e.cov),
+      opp = ev.filter((e) => !e.cov),
+      timed = ev.filter((e) => e.min !== ""),
+      fastMk = Math.min(...timed.map((e) => mk(e.min))),
+      lateMk = Math.max(...timed.map((e) => mk(e.min))),
+      fast = timed.filter((e) => mk(e.min) === fastMk),
+      late = timed.filter((e) => mk(e.min) === lateMk),
+      hauls = [
+        ...group(
+          ev.filter((e) => !e.og),
+          (e) => e.m.id + "|" + e.player,
+        ),
+      ].map(([k, a]) => ({ a, n: a.length })),
+      haul = best(hauls, (x) => x.n),
+      who = (e) => `${E(e.player)} (${E(e.team)}) · ${mlink(e.m, e.m.date)}`;
+    return (
+      `<p class="meta">Coventry senior games only, as in the workbook's Goal Analysis.</p>` +
+      cards([
+        ["Goals seen", ev.length, `${cov.length} Coventry · ${opp.length} opposition`],
+        [
+          "Penalties",
+          ev.filter((e) => e.pen).length,
+          `${cov.filter((e) => e.pen).length} Coventry · ${opp.filter((e) => e.pen).length} opposition`,
+        ],
+        [
+          "Own goals",
+          ev.filter((e) => e.og).length,
+          `${cov.filter((e) => e.og).length} in Coventry's favour · ${opp.filter((e) => e.og).length} in the opposition's`,
+        ],
+        [
+          "Fastest goal",
+          fast.length ? `${E(fast[0].min)}′${fast.length > 1 ? ` (${fast.length} goals)` : ""}` : null,
+          fast.map(who).join("<br>"),
+        ],
+        [
+          "Latest goal",
+          late.length ? `${E(late[0].min)}′${late.length > 1 ? ` (${late.length} goals)` : ""}` : null,
+          late.map(who).join("<br>"),
+        ],
+        [
+          "Most goals by one player in a game",
+          haul && `${E(haul.a[0].player)} — ${haul.n}`,
+          haul && mlink(haul.a[0].m),
+        ],
+      ]) +
+      "<h3>Scorers (all games attended)</h3>"
+    );
+  }
+  function moreStats(v) {
+    if (v === "competitions")
+      return T(
+        ["Competition", ...RECORD_HEAD.slice(1)],
+        [...group(seniorAsc, compName)]
+          .map(([c, ms]) => ({ t: c, ...tally(ms) }))
+          .sort((a, b) => b.g - a.g)
+          .map(teamRow),
+      );
+    if (v === "grounds") {
+      let g = [...group(chrono, (m) => m.stadium)].map(([s, ms]) => {
+        let cov = ms.filter((m) => m.category === "Coventry City game"),
+          t = tally(cov),
+          att = ms.filter((m) => +m.attendance);
+        return `<tr><td>${E(s)}</td><td>${E(country(ms[0]))}</td><td>${ms.length}</td><td>${cov.length ? `${t.w}-${t.d}-${t.l}` : "—"}</td><td>${ms.reduce((a, m) => a + +m.hs + +m.as, 0)}</td><td>${att.length ? num(Math.round(att.reduce((a, m) => a + +m.attendance, 0) / att.length)) : "—"}</td><td>${num(ms[0].miles)}</td></tr>`;
+      });
+      return T(
+        ["Ground", "Country", "Games", "Coventry W-D-L", "Goals seen", "Avg crowd", "Round trip (miles)"],
+        g,
+      );
+    }
+    if (v === "other") {
+      let o = chrono.filter((m) => m.category === "Other"),
+        goals = o.reduce((a, m) => a + +m.hs + +m.as, 0),
+        byC = [...group(o, country)];
+      return (
+        `<div class="cards">${[
+          [o.length, "Other games"],
+          [byC.length, "Countries"],
+          [new Set(o.map((m) => m.stadium)).size, "Grounds"],
+          [goals, "Goals seen"],
+          [o.length ? (goals / o.length).toFixed(2) : "—", "Goals per game"],
+        ]
+          .map((x) => `<div class="card"><div class="big">${x[0]}</div>${x[1]}</div>`)
+          .join("")}</div>` +
+        T(
+          ["Country", "Games", "Grounds", "Goals", "Competitions", "Latest"],
+          byC
+            .sort((a, b) => b[1].length - a[1].length)
+            .map(
+              ([c, ms]) =>
+                `<tr><td>${flag(ms[0].hc)}${E(c)}</td><td>${ms.length}</td><td>${new Set(ms.map((m) => m.stadium)).size}</td><td>${ms.reduce((a, m) => a + +m.hs + +m.as, 0)}</td><td>${E([...new Set(ms.map((m) => m.competition))].join(", "))}</td><td>${mlink(ms[ms.length - 1], ms[ms.length - 1].date)}</td></tr>`,
+            ),
+        )
+      );
+    }
+    return "";
+  }
+  // highlight the chosen tab button
+  function onTab(root, attr, v) {
+    root.querySelectorAll(`[${attr}]`).forEach((b) => b.classList.toggle("on", b.getAttribute(attr) === v));
   }
   $("records").innerHTML =
     '<h2>Records</h2><div class="tabs"><button class="on" data-r="headline">Headline</button><button data-r="matches">Matches</button><button data-r="players">Players</button><button data-r="teams">Teams</button><button data-r="grounds">Grounds</button><button data-r="seasons">Seasons</button><button data-r="milestones">Milestones</button></div><div id="recordBody"></div>';
@@ -413,11 +832,8 @@ function start() {
     if (v === "overview") $("statBody").innerHTML = overview();
     else if (v === "seasons")
       $("statBody").innerHTML = T(
-        ["Season", "Games", "W", "D", "L"],
-        seasons.map((s) => {
-          let a = senior.filter((m) => m.season === s);
-          return `<tr><td>${s}</td><td>${a.length}</td><td>${a.filter((x) => x.wdl === "W").length}</td><td>${a.filter((x) => x.wdl === "D").length}</td><td>${a.filter((x) => x.wdl === "L").length}</td></tr>`;
-        }),
+        ["Season", ...RECORD_HEAD.slice(1)],
+        seasonRows.map((r) => teamRow({ ...r, t: r.s })),
       );
     else if (v === "players")
       $("statBody").innerHTML = T(
@@ -435,15 +851,17 @@ function start() {
         ),
       );
     else if (v === "goals")
-      $("statBody").innerHTML = T(
-        ["Player", "Goals"],
-        DB.players
-          .filter((p) => p.goals.length)
-          .sort((a, b) => b.goals.length - a.goals.length)
-          .map((p) => `<tr><td>${E(p.name)}</td><td>${p.goals.length}</td></tr>`),
-      );
-    else
-      $("statBody").innerHTML = '<div class="panel">' + E(v) + " statistics from linked archive data.</div>";
+      $("statBody").innerHTML =
+        goalCards() +
+        T(
+          ["Player", "Goals"],
+          DB.players
+            .filter((p) => p.goals.length)
+            .sort((a, b) => b.goals.length - a.goals.length)
+            .map((p) => `<tr><td>${E(p.name)}</td><td>${p.goals.length}</td></tr>`),
+        );
+    else $("statBody").innerHTML = moreStats(v);
+    onTab($("stats"), "data-s", v);
     sort($("statBody"));
   }
   $("stats").onclick = (e) => {

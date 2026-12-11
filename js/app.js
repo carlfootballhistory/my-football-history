@@ -254,12 +254,6 @@ function start() {
   }
   $("home").innerHTML = overview();
   // ---- Seasons tab
-  const seasonOf = (iso) => {
-    let y = +iso.slice(0, 4),
-      m = +iso.slice(5, 7);
-    if (m < 7) y--;
-    return `${y}/${String(y + 1).slice(2)}`;
-  };
   const ALL_SEASONS = (() => {
     let first = +seasons[seasons.length - 1].slice(0, 4),
       last = +seasons[0].slice(0, 4),
@@ -269,7 +263,7 @@ function start() {
   })();
   const FIRST_AT = (() => {
     let o = {};
-    [...DB.matches].sort((a, b) => a.iso.localeCompare(b.iso)).forEach((m) => (o[m.stadium] ||= m));
+    [...senior].sort((a, b) => a.iso.localeCompare(b.iso)).forEach((m) => (o[m.stadium] ||= m));
     return o;
   })();
   function seasonTally(ms) {
@@ -328,11 +322,11 @@ function start() {
     let ms = senior.filter((m) => m.season === s),
       asc = [...ms].sort((a, b) => a.iso.localeCompare(b.iso)),
       t = seasonTally(ms),
-      all = DB.matches.filter((m) => seasonOf(m.iso) === s),
       att = ms.filter((m) => +m.attendance),
       avg = att.length ? Math.round(att.reduce((a, m) => a + +m.attendance, 0) / att.length) : 0,
-      miles = all.reduce((a, m) => a + (+m.miles || 0), 0),
-      newG = Object.values(FIRST_AT).filter((m) => seasonOf(m.iso) === s),
+      miles = ms.reduce((a, m) => a + (+m.miles || 0), 0),
+      newG = Object.values(FIRST_AT).filter((m) => m.season === s),
+      homeN = ms.filter((m) => m.home === "Coventry City").length,
       margin = (m) => +m.cg - +m.og,
       bestW = [...ms].filter((m) => m.wdl === "W").sort((a, b) => margin(b) - margin(a) || +b.cg - +a.cg)[0],
       worstL = [...ms].filter((m) => m.wdl === "L").sort((a, b) => margin(a) - margin(b) || +b.og - +a.og)[0],
@@ -356,7 +350,7 @@ function start() {
     $("seasonBody").innerHTML = ms.length
       ? `<h2>${s.replace("/", "–")} season</h2>` +
         statCards([
-          [t.g, "Coventry games", "⚽", `${all.length} games in all`],
+          [t.g, "Coventry games", "⚽", `${homeN} home · ${t.g - homeN} away/neutral`],
           [`W${t.w} D${t.d} L${t.l}`, "Record", "📊", `${Math.round((100 * t.w) / t.g)}% won`],
           [`${t.gf}–${t.ga}`, "Goals", "🥅", `${(t.gf / t.g).toFixed(2)} scored per game`],
           [

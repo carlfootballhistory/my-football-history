@@ -585,6 +585,10 @@ function start() {
       ];
     }),
   );
+  // Any Coventry side (first team, U21, U23, U18, Women, CC...) counts as Coventry.
+  const isCov = (t) => /^Coventry City\b/.test(t || "");
+  const forCov = (p) => p.cov.length > 0 || p.opp.some((x) => isCov(x.team));
+  const vsCov = (p) => p.opp.some((x) => !isCov(x.team) && isCov(x.opp));
   let pf = "all",
     pshow = 100;
   const nice = (iso) =>
@@ -596,7 +600,7 @@ function start() {
         })
       : "";
   $("players").innerHTML = (() => {
-    let cov = DB.players.filter((p) => p.cov.length).length,
+    let cov = DB.players.filter(forCov).length,
       top = [...DB.players].sort((a, b) => played(b) - played(a))[0],
       sc = [...DB.players].sort((a, b) => b.goals.length - a.goals.length)[0],
       allTeams = [...new Set(DB.players.flatMap((p) => PSTAT[p.name].teams))].sort();
@@ -621,9 +625,9 @@ function start() {
             (!q || p.name.toLowerCase().includes(q)) &&
             (!team || S(p).teams.includes(team)) &&
             (pf === "all" ||
-              (pf === "cov" && p.cov.length) ||
-              (pf === "opp" && p.opp.length) ||
-              (pf === "both" && p.cov.length && p.opp.length) ||
+              (pf === "cov" && forCov(p)) ||
+              (pf === "opp" && p.opp.some((x) => !isCov(x.team))) ||
+              (pf === "both" && forCov(p) && vsCov(p)) ||
               (pf === "goals" && p.goals.length) ||
               (pf === "cards" && S(p).y + S(p).r) ||
               (pf === "gone" && p.name.includes("†"))),
@@ -679,7 +683,7 @@ function start() {
       `<h3>Games</h3>${apps
         .map((x) => {
           let m = x.m || {},
-            res = x.team === "Coventry City" ? m.wdl : m.cov ? { W: "L", L: "W", D: "D" }[m.wdl] : "";
+            res = isCov(x.team) ? m.wdl : m.cov ? { W: "L", L: "W", D: "D" }[m.wdl] : "";
           return `<p class="hist ${res || ""}">${res ? `<span class="chip ${res}">${res}</span>` : ""}<a href="#${x.id}">${E(x.date)} · ${E(m.home || x.team)} ${m.home ? m.hs + "–" + m.as : "v"} ${E(m.away || x.opp)}</a> <span class="sub">${E(x.role)}${x.min ? " · " + x.min + "′" : ""}</span></p>`;
         })
         .join("")}`;

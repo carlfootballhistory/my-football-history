@@ -140,6 +140,45 @@ function start() {
     let b = e.target.closest("button");
     if (b) tab(b.dataset.t);
   };
+  // Next 5 games: Coventry fixtures plus any extra games, in date order, from today on
+  function nextMatches(n = 5) {
+    let today = new Date().toISOString().slice(0, 10),
+      logged = new Set(DB.matches.map((m) => m.iso + "|" + m.home + "|" + m.away)),
+      home = "Coventry Building Society Arena",
+      ground = (club) => DB.grounds.find((g) => g.club === club),
+      list = [
+        ...(FIXTURES.coventry || []).map((f) => ({ ...f, kind: "cov" })),
+        ...(FIXTURES.extra || []).map((f) => ({ ...f, kind: "extra" })),
+      ]
+        .filter((f) => f.date >= today && !logged.has(f.date + "|" + f.home + "|" + f.away))
+        .sort((a, b) => (a.date + (a.ko || "")).localeCompare(b.date + (b.ko || "")))
+        .slice(0, n);
+    if (!list.length) return "";
+    let rows = list.map((f) => {
+      let d = new Date(f.date + "T12:00:00"),
+        day = d.toLocaleDateString("en-GB", {
+          weekday: "short",
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        }),
+        venue = f.venue || (f.home === "Coventry City" ? home : ground(f.home)?.stadium || ""),
+        seen = DB.matches.some((m) => m.stadium === venue),
+        tag =
+          f.kind === "extra"
+            ? '<span class="tag extra">Other game</span>'
+            : f.away === "Coventry City"
+              ? '<span class="tag away">Away</span>'
+              : f.home === "Coventry City"
+                ? '<span class="tag home">Home</span>'
+                : "",
+        teams = f.home
+          ? `<b>${E(f.home)}</b><span class="score">v</span><b>${E(f.away)}</b>`
+          : `<b>${E(f.note || "Opponent to be confirmed")}</b><span></span><b></b>`;
+      return `<div class="next"><span><b>${E(day)}</b>${f.ko ? " · " + E(f.ko) : ""}<br><span class="sub">${E(f.competition || "")}</span></span>${teams}<span class="sub">${tag}${E(venue)}${venue && !seen ? ' <span class="tag new">New ground</span>' : ""}</span></div>`;
+    });
+    return `<h2 style="margin-top:16px">Next ${list.length} matches</h2>${rows.join("")}<p class="meta">Kick-off times are UK time and can move for TV. Fixtures checked ${E(FIXTURES.checked || "")}. To add another game, put it under "extra" in data/fixtures.json.</p>`;
+  }
   function overview() {
     return `<h2>Overview</h2><div class="cards">${[
       [senior.length, "Senior matches"],
@@ -151,7 +190,7 @@ function start() {
       .map((x) => `<div class="card"><div class="big">${x[0]}</div>${x[1]}</div>`)
       .join(
         "",
-      )}</div><h2>Recent Coventry senior matches</h2>${senior.slice(0, 5).map(card).join("")}<p class="meta">Data updated ${E(DB.built || "")}${DB.source ? " from " + E(DB.source) : ""} · latest match ${E(DB.matches[0]?.date)}</p>`;
+      )}</div><h2>Recent Coventry senior matches</h2>${senior.slice(0, 5).map(card).join("")}${nextMatches()}<p class="meta">Data updated ${E(DB.built || "")}${DB.source ? " from " + E(DB.source) : ""} · latest match ${E(DB.matches[0]?.date)}</p>`;
   }
   $("home").innerHTML = overview();
   $("seasons").innerHTML =
@@ -1189,13 +1228,20 @@ function start() {
   if (location.hash.startsWith("#MATCH-")) openMatch(location.hash.slice(1));
 }
 $("main").innerHTML = "<p>Loading match data…</p>";
-fetch("data/football.json", { cache: "no-cache" })
-  .then((r) => {
+// data/fixtures.json (upcoming games, edited by hand) is optional: the site still works without it
+let FIXTURES = { coventry: [], extra: [] };
+Promise.all([
+  fetch("data/football.json", { cache: "no-cache" }).then((r) => {
     if (!r.ok) throw new Error(r.status + " " + r.statusText);
     return r.json();
-  })
-  .then((d) => {
+  }),
+  fetch("data/fixtures.json", { cache: "no-cache" })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null),
+])
+  .then(([d, f]) => {
     DB = d;
+    if (f) FIXTURES = f;
     start();
   })
   .catch((err) => {

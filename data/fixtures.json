@@ -1,0 +1,191 @@
+{
+  "_about": "Upcoming games for the Overview's 'Next matches' list. 'coventry' = Coventry City first-team fixtures (Premier League dates from ESPN, home/away checked against the workbook's Away Fixtures sheet; kick-off times are UK time and subject to TV changes). 'extra' = any other game Carl plans to go to: copy the _example, fill it in, and it appears in date order. Dates are YYYY-MM-DD; leave ko blank if not known. Past dates drop off automatically.",
+  "_example": {
+    "date": "2027-01-10",
+    "ko": "15:00",
+    "home": "Home Team",
+    "away": "Away Team",
+    "competition": "League name",
+    "venue": "Stadium name"
+  },
+  "checked": "2026-12-11",
+  "coventry": [
+    {
+      "date": "2026-12-13",
+      "ko": "16:30",
+      "home": "Coventry City",
+      "away": "Aston Villa",
+      "competition": "Premier League"
+    },
+    {
+      "date": "2026-12-19",
+      "ko": "15:00",
+      "home": "AFC Bournemouth",
+      "away": "Coventry City",
+      "competition": "Premier League"
+    },
+    {
+      "date": "2026-12-27",
+      "ko": "14:00",
+      "home": "Coventry City",
+      "away": "Chelsea",
+      "competition": "Premier League"
+    },
+    {
+      "date": "2026-12-30",
+      "ko": "19:30",
+      "home": "Coventry City",
+      "away": "Brentford",
+      "competition": "Premier League"
+    },
+    {
+      "date": "2027-01-02",
+      "ko": "15:00",
+      "home": "Liverpool",
+      "away": "Coventry City",
+      "competition": "Premier League"
+    },
+    {
+      "date": "2027-01-06",
+      "ko": "19:30",
+      "home": "Ipswich Town",
+      "away": "Coventry City",
+      "competition": "Premier League"
+    },
+    {
+      "date": "2027-01-09",
+      "ko": "",
+      "home": "",
+      "away": "",
+      "competition": "FA Cup third round",
+      "note": "Draw not made yet; round played 8–11 January 2027"
+    },
+    {
+      "date": "2027-01-16",
+      "ko": "12:30",
+      "home": "Coventry City",
+      "away": "Everton",
+      "competition": "Premier League"
+    },
+    {
+      "date": "2027-01-24",
+      "ko": "14:00",
+      "home": "Sunderland",
+      "away": "Coventry City",
+      "competition": "Premier League"
+    },
+    {
+      "date": "2027-01-31",
+      "ko": "14:00",
+      "home": "Coventry City",
+      "away": "Leeds United",
+      "competition": "Premier League"
+    },
+    {
+      "date": "2027-02-06",
+      "ko": "15:00",
+      "home": "Crystal Palace",
+      "away": "Coventry City",
+      "competition": "Premier League"
+    },
+    {
+      "date": "2027-02-10",
+      "ko": "20:00",
+      "home": "Coventry City",
+      "away": "Liverpool",
+      "competition": "Premier League"
+    },
+    {
+      "date": "2027-02-20",
+      "ko": "15:00",
+      "home": "Brentford",
+      "away": "Coventry City",
+      "competition": "Premier League"
+    },
+    {
+      "date": "2027-02-27",
+      "ko": "15:00",
+      "home": "Coventry City",
+      "away": "AFC Bournemouth",
+      "competition": "Premier League"
+    },
+    {
+      "date": "2027-03-03",
+      "ko": "20:00",
+      "home": "Chelsea",
+      "away": "Coventry City",
+      "competition": "Premier League"
+    },
+    {
+      "date": "2027-03-13",
+      "ko": "15:00",
+      "home": "Coventry City",
+      "away": "Manchester City",
+      "competition": "Premier League"
+    },
+    {
+      "date": "2027-03-20",
+      "ko": "15:00",
+      "home": "Brighton & Hove Albion",
+      "away": "Coventry City",
+      "competition": "Premier League"
+    },
+    {
+      "date": "2027-04-10",
+      "ko": "15:00",
+      "home": "Coventry City",
+      "away": "Arsenal",
+      "competition": "Premier League"
+    },
+    {
+      "date": "2027-04-17",
+      "ko": "15:00",
+      "home": "Hull City",
+      "away": "Coventry City",
+      "competition": "Premier League"
+    },
+    {
+      "date": "2027-04-24",
+      "ko": "15:00",
+      "home": "Aston Villa",
+      "away": "Coventry City",
+      "competition": "Premier League"
+    },
+    {
+      "date": "2027-05-01",
+      "ko": "15:00",
+      "home": "Coventry City",
+      "away": "Manchester United",
+      "competition": "Premier League"
+    },
+    {
+      "date": "2027-05-08",
+      "ko": "15:00",
+      "home": "Newcastle United",
+      "away": "Coventry City",
+      "competition": "Premier League"
+    },
+    {
+      "date": "2027-05-15",
+      "ko": "15:00",
+      "home": "Coventry City",
+      "away": "Tottenham Hotspur",
+      "competition": "Premier League"
+    },
+    {
+      "date": "2027-05-23",
+      "ko": "15:00",
+      "home": "Fulham",
+      "away": "Coventry City",
+      "competition": "Premier League"
+    },
+    {
+      "date": "2027-05-30",
+      "ko": "16:00",
+      "home": "Coventry City",
+      "away": "Nottingham Forest",
+      "competition": "Premier League"
+    }
+  ],
+  "extra": []
+}

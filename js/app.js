@@ -784,6 +784,7 @@ function start() {
     if (v === "headline") $("recordBody").innerHTML += headlineExtra();
     onTab($("records"), "data-r", v);
     sort($("recordBody"));
+    decorate($("recordBody"));
   }
   // ---- Extra Records and Statistics tabs, all worked out from DB.matches ----
   const byDate = (a, b) => (a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : a.id < b.id ? -1 : 1);
@@ -1154,12 +1155,21 @@ function start() {
   }
   function moreStats(v) {
     if (v === "competitions")
-      return T(
-        ["Competition", ...RECORD_HEAD.slice(1)],
-        [...group(seniorAsc, compName)]
-          .map(([c, ms]) => ({ t: c, ...tally(ms) }))
-          .sort((a, b) => b.g - a.g)
-          .map(teamRow),
+      return (
+        chart(
+          "Coventry record by competition",
+          [...group(seniorAsc, compName)]
+            .map(([c, ms]) => wdlRow(c, tally(ms)))
+            .sort((a, b) => b.parts.reduce((x, p) => x + p[1], 0) - a.parts.reduce((x, p) => x + p[1], 0)),
+          { legend: wdlLegend() },
+        ) +
+        T(
+          ["Competition", ...RECORD_HEAD.slice(1)],
+          [...group(seniorAsc, compName)]
+            .map(([c, ms]) => ({ t: c, ...tally(ms) }))
+            .sort((a, b) => b.g - a.g)
+            .map(teamRow),
+        )
       );
     if (v === "grounds") {
       let g = [...group(chrono, (m) => m.stadium)].map(([s, ms]) => {
@@ -1411,13 +1421,146 @@ function start() {
   records();
   $("stats").innerHTML =
     '<h2>Statistics</h2><div class="tabs"><button class="on" data-s="overview">Overview</button><button data-s="seasons">Seasons</button><button data-s="players">Players</button><button data-s="teams">Teams</button><button data-s="goals">Goals</button><button data-s="competitions">Competitions</button><button data-s="grounds">Grounds</button><button data-s="other">Other Games</button></div><div id="statBody"></div>';
+  // ---- Charts and decoration for the Records and Statistics tabs
+  function ricons() {
+    return [
+      [/hat-trick/i, "🎩"],
+      [/referee/i, "🧑‍⚖️"],
+      [/attendance|crowd/i, "👥"],
+      [/comeback/i, "🔄"],
+      [/lead lost|collapse/i, "😬"],
+      [/unbeaten|winning run|streak|without a win|run/i, "🔥"],
+      [/loss|defeat|worst|unluck/i, "💔"],
+      [/win|best|luck/i, "🏆"],
+      [/scor|goal/i, "⚽"],
+      [/player|appearance|watched|span/i, "👤"],
+      [/ground|stadium/i, "🏟️"],
+      [/trip|miles|travel/i, "🚗"],
+      [/season/i, "📅"],
+      [/first|newest|latest|milestone|\d+(st|nd|rd|th)/i, "⭐"],
+    ];
+  }
+  function decorate(root) {
+    root.querySelectorAll(".record > h3").forEach((h) => {
+      if (h.querySelector(".rico")) return;
+      let t = h.textContent,
+        ic = (ricons().find(([re]) => re.test(t)) || [0, "📊"])[1];
+      h.insertAdjacentHTML("afterbegin", `<span class="rico">${ic}</span>`);
+    });
+  }
+  function chart(title, rows, opts = {}) {
+    let max = Math.max(1, ...rows.map((r) => r.parts.reduce((a, p) => a + p[1], 0)));
+    return `<div class="chart"><div class="chart-head"><h3>${title}</h3>${opts.legend ? `<div class="legend">${opts.legend.map(([c, l]) => `<span><i class="${c}"></i>${l}</span>`).join("")}</div>` : ""}</div>${rows
+      .map(
+        (r) =>
+          `<div class="crow"><span class="clabel">${E(r.label)}</span><span class="cbar">${r.parts
+            .filter((p) => p[1])
+            .map(([c, v]) => `<i class="${c}" style="width:${(100 * v) / max}%" title="${v}"></i>`)
+            .join("")}</span><span class="cval">${r.value}</span></div>`,
+      )
+      .join("")}</div>`;
+  }
+  function wdlLegend() {
+    return [
+      ["W", "Won"],
+      ["D", "Drawn"],
+      ["L", "Lost"],
+    ];
+  }
+  function wdlRow(label, t) {
+    return {
+      label,
+      parts: [
+        ["W", t.w],
+        ["D", t.d],
+        ["L", t.l],
+      ],
+      value: `${t.g} · ${t.w}-${t.d}-${t.l} · ${t.g ? Math.round((100 * t.w) / t.g) : 0}%`,
+    };
+  }
+  function seasonChart() {
+    return chart(
+      "Coventry record by season",
+      seasonRows.filter((r) => r.g).map((r) => wdlRow(r.s, r)),
+      { legend: wdlLegend() },
+    );
+  }
+  function statsOverview() {
+    let t = tally(senior),
+      home = tally(senior.filter((m) => m.home === "Coventry City")),
+      away = tally(senior.filter((m) => m.away === "Coventry City")),
+      neutral = tally(senior.filter((m) => m.home !== "Coventry City" && m.away !== "Coventry City")),
+      cs = senior.filter((m) => +m.og === 0).length,
+      att = senior.filter((m) => +m.attendance),
+      avg = att.length ? Math.round(att.reduce((a, m) => a + +m.attendance, 0) / att.length) : 0,
+      miles = DB.matches.reduce((a, m) => a + (+m.miles || 0), 0),
+      rows = seasonRows.filter((r) => r.g),
+      card = (v, l, ic, sub) =>
+        `<div class="card"><span class="ico">${ic}</span><div><div class="big">${v}</div><b>${l}</b><div class="sub">${sub}</div></div></div>`;
+    return (
+      `<div class="cards stat-cards">${[
+        card(t.g, "Coventry games", "⚽", `W${t.w} D${t.d} L${t.l}`),
+        card(
+          Math.round(100 * t.pct) + "%",
+          "Win rate",
+          "🏆",
+          `${Math.round((100 * (t.w + t.d)) / t.g)}% unbeaten`,
+        ),
+        card(`${t.gf}–${t.ga}`, "Goals for–against", "🥅", `${(t.gf / t.g).toFixed(2)} scored per game`),
+        card(cs, "Clean sheets", "🧤", `${Math.round((100 * cs) / t.g)}% of games`),
+        card(
+          Math.round(miles).toLocaleString(),
+          "Miles travelled",
+          "🚗",
+          `avg crowd ${avg.toLocaleString()}`,
+        ),
+      ].join("")}</div>` +
+      chart(
+        "Overall record",
+        [
+          wdlRow("All", t),
+          wdlRow("Home", home),
+          wdlRow("Away", away),
+          ...(neutral.g ? [wdlRow("Neutral", neutral)] : []),
+        ],
+        { legend: wdlLegend() },
+      ) +
+      `<div class="chart-grid">${seasonChart()}${chart(
+        "Goals by season",
+        rows.map((r) => ({
+          label: r.s,
+          parts: [
+            ["W", r.gf],
+            ["L", r.ga],
+          ],
+          value: `${r.gf}–${r.ga}`,
+        })),
+        {
+          legend: [
+            ["W", "Scored"],
+            ["L", "Conceded"],
+          ],
+        },
+      )}</div>` +
+      chart(
+        "Average crowd at Coventry games by season",
+        rows.map((r) => {
+          let a = senior.filter((m) => m.season === r.s && +m.attendance),
+            v = a.length ? Math.round(a.reduce((x, m) => x + +m.attendance, 0) / a.length) : 0;
+          return { label: r.s, parts: [["B", v]], value: v ? v.toLocaleString() : "–" };
+        }),
+      )
+    );
+  }
   function stats(v = "overview") {
-    if (v === "overview") $("statBody").innerHTML = overview();
+    if (v === "overview") $("statBody").innerHTML = statsOverview();
     else if (v === "seasons")
-      $("statBody").innerHTML = T(
-        ["Season", ...RECORD_HEAD.slice(1)],
-        seasonRows.map((r) => teamRow({ ...r, t: r.s })),
-      );
+      $("statBody").innerHTML =
+        seasonChart() +
+        T(
+          ["Season", ...RECORD_HEAD.slice(1)],
+          seasonRows.map((r) => teamRow({ ...r, t: r.s })),
+        );
     else if (v === "players")
       $("statBody").innerHTML = T(
         ["Player", "Games played", "Goals"],
@@ -1446,6 +1589,7 @@ function start() {
     else $("statBody").innerHTML = moreStats(v);
     onTab($("stats"), "data-s", v);
     sort($("statBody"));
+    decorate($("statBody"));
   }
   $("stats").onclick = (e) => {
     let b = e.target.closest("[data-s]");

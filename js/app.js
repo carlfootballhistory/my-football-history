@@ -690,7 +690,117 @@ function start() {
     $("pp").scrollTop = 0;
   }
   players();
-  $("youth").innerHTML = "<h2>Youth Games</h2>" + youth.map(card).join("");
+  // ---- Youth tab
+  function youthView() {
+    let ids = new Set(youth.map((m) => m.id)),
+      res = (m) => {
+        let h = isCov(m.home),
+          f = h ? +m.hs : +m.as,
+          a = h ? +m.as : +m.hs;
+        return { f, a, r: f > a ? "W" : f < a ? "L" : "D", side: h ? m.home : m.away };
+      },
+      t = { g: youth.length, w: 0, d: 0, l: 0, gf: 0, ga: 0 };
+    youth.forEach((m) => {
+      let x = res(m);
+      t[x.r.toLowerCase()]++;
+      t.gf += x.f;
+      t.ga += x.a;
+    });
+    let on = (x) => !/unused|unconfirmed|unverified/i.test(x.role),
+      yp = DB.players
+        .map((p) => {
+          let s = PSTAT[p.name],
+            ya = s.apps.filter((x) => ids.has(x.id) && isCov(x.team) && on(x)),
+            yg = p.goals.filter((g) => ids.has(g.id) && isCov(g.team)),
+            senior = s.apps.filter((x) => !ids.has(x.id) && x.team === "Coventry City" && on(x)),
+            sg = p.goals.filter((g) => !ids.has(g.id) && g.team === "Coventry City");
+          return { p, s, ya, yg, senior, sg };
+        })
+        .filter((r) => (r.ya.length || r.yg.length) && !/not (yet )?identified|^unknown/i.test(r.p.name)),
+      grads = yp
+        .filter((r) => r.senior.length)
+        .sort((a, b) => b.senior.length - a.senior.length || a.p.name.localeCompare(b.p.name)),
+      oppLater = DB.players
+        .map((p) => {
+          let s = PSTAT[p.name],
+            vs = s.apps.filter((x) => ids.has(x.id) && !isCov(x.team) && on(x)),
+            later = s.apps.filter((x) => !ids.has(x.id) && on(x));
+          return { p, vs, later };
+        })
+        .filter((r) => r.vs.length && r.later.length),
+      nice = (iso) =>
+        iso ? new Date(iso + "T12:00").toLocaleDateString("en-GB", { month: "short", year: "numeric" }) : "";
+    return (
+      `<h2>Youth Games</h2>` +
+      statCards([
+        [t.g, "Youth games seen", "🌱", "U21, CC and other Coventry youth sides"],
+        [`${t.w}-${t.d}-${t.l}`, "Won-drawn-lost", "🏆", `${Math.round((100 * t.w) / t.g)}% won`],
+        [`${t.gf}–${t.ga}`, "Goals for–against", "⚽", `${(t.gf / t.g).toFixed(1)} scored per game`],
+        [yp.length, "Coventry youth players", "👕", "seen in youth games"],
+        [grads.length, "Went on to the first team", "🎓", "and I've seen them there"],
+      ]) +
+      chart("Youth record", [wdlRow("All youth games", t)], { legend: wdlLegend() }) +
+      `<h3 class="sec">Games</h3>` +
+      youth
+        .map((m) => {
+          let x = res(m);
+          return card({ ...m, wdl: x.r });
+        })
+        .join("") +
+      (grads.length
+        ? `<h3 class="sec">🎓 From the academy to the first team</h3><p class="meta">Coventry youth players I've seen who I've also seen play for the Coventry first team (any game, including friendlies).</p><div class="grad-grid">${grads
+            .map((r) => {
+              let yf = r.ya
+                  .map((x) => x.m?.iso)
+                  .filter(Boolean)
+                  .sort()[0],
+                sf = r.senior
+                  .map((x) => x.m?.iso)
+                  .filter(Boolean)
+                  .sort()[0];
+              return `<div class="grad">${avatar(r.p.name, true)}<div><div class="tile-name">${plink(r.p.name)}</div><div class="sub">Youth: ${r.ya.length} game${r.ya.length === 1 ? "" : "s"}${r.yg.length ? `, ${r.yg.length} goal${r.yg.length === 1 ? "" : "s"}` : ""} · first seen ${nice(yf)}</div><div class="sub">First team: <b>${r.senior.length}</b> game${r.senior.length === 1 ? "" : "s"}${r.sg.length ? `, <b>${r.sg.length}</b> goal${r.sg.length === 1 ? "" : "s"}` : ""} · first seen ${nice(sf)}</div></div></div>`;
+            })
+            .join("")}</div>`
+        : "") +
+      `<div class="lb-grid" style="margin-top:14px">` +
+      board(
+        "Most youth appearances seen",
+        "👕",
+        [...yp]
+          .sort((a, b) => b.ya.length - a.ya.length || a.p.name.localeCompare(b.p.name))
+          .map((r) => ({
+            name: r.p.name,
+            cov: true,
+            v: r.ya.length,
+            sub: r.senior.length ? "🎓 first team" : "",
+          })),
+        "games",
+      ) +
+      board(
+        "Top youth scorers seen",
+        "⚽",
+        [...yp]
+          .sort((a, b) => b.yg.length - a.yg.length || a.p.name.localeCompare(b.p.name))
+          .map((r) => ({
+            name: r.p.name,
+            cov: true,
+            v: r.yg.length,
+            sub: r.senior.length ? "🎓 first team" : "",
+          })),
+        "goals",
+      ) +
+      `</div>` +
+      (oppLater.length
+        ? `<h3 class="sec">Youth opponents I've seen again</h3><p class="meta">Players who faced a Coventry youth side and who I've since seen in other games.</p><div class="grad-grid">${oppLater
+            .map(
+              (r) =>
+                `<div class="grad">${avatar(r.p.name, false)}<div><div class="tile-name">${plink(r.p.name)}</div><div class="sub">v Coventry youth for ${E([...new Set(r.vs.map((x) => x.team))].join(", "))}</div><div class="sub">Seen ${r.later.length} more time${r.later.length === 1 ? "" : "s"} · ${E([...new Set(r.later.map((x) => x.team))].join(", "))}</div></div></div>`,
+            )
+            .join("")}</div>`
+        : "")
+    );
+  }
+  $("youth").innerHTML = youthView();
   $("other").innerHTML = "<h2>Other Games</h2>" + other.map(card).join("");
   // ---- Records > Players: podium leaderboards
   function avatar(name, cov) {
@@ -709,7 +819,7 @@ function start() {
     return `<span class="link" data-player="${E(name)}">${E(name)}</span>`;
   }
   function board(title, icon, rows, unit) {
-    rows = rows.filter((r) => r.v > 0).slice(0, 10);
+    rows = rows.filter((r) => r.v > 0 && !/not (yet )?identified|^unknown/i.test(r.name)).slice(0, 10);
     if (!rows.length) return "";
     let pod = [rows[1], rows[0], rows[2]]
       .map((r, i) =>

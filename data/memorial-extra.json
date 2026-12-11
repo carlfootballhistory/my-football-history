@@ -1,0 +1,139 @@
+{
+  "_about": "Hand-kept details for the In Memoriam tab that the workbook does not hold (date of birth and a second source). The register itself (who, date of death, first source) comes from the workbook's Player Memorials sheet. scripts/build_data.py merges the two; this file is never overwritten. An optional \"died\" value here overrides the workbook's date of death (used where Carl has confirmed a correction).",
+  "George Baldock": {
+    "born": "1993-03-09",
+    "source2": [
+      "ITV News: George Baldock dies aged 31",
+      "https://itv.com/news/calendar/2024-10-09/former-sheffield-united-player-george-baldock-dies"
+    ]
+  },
+  "Sol Bamba": {
+    "born": "1985-01-13",
+    "source2": [
+      "Leicester City: Sol Bamba 1985–2024",
+      "https://www.lcfc.com/media-article/sol-bamba-1985-2024"
+    ]
+  },
+  "Peter Whittingham": {
+    "born": "1984-09-08",
+    "source2": [
+      "ITV News: Cardiff City legend Peter Whittingham dies, aged 35",
+      "https://itv.com/news/wales/2020-03-19/cardiff-city-legend-peter-whittingham-dies-aged-35"
+    ],
+    "died": "2020-03-18"
+  },
+  "Papa Bouba Diop": {
+    "born": "1978-01-28",
+    "source2": [
+      "Al Jazeera: Former Senegal midfielder Papa Bouba Diop dies at 42",
+      "https://www.aljazeera.com/news/2020/11/29/former-senegal-midfielder-papa-bouba-diop-dies-at-42"
+    ]
+  },
+  "Marvin Morgan": {
+    "born": "1983-04-13",
+    "source2": [
+      "Sky Sports: Marvin Morgan dies aged 38",
+      "https://www.skysports.com/football/news/11095/12488366/marvin-morgan-former-striker-turned-entrepreneur-and-campaigner-dies-aged-38"
+    ]
+  },
+  "Matija Šarkić": {
+    "born": "1997-07-23",
+    "source2": [
+      "ITV News: Millwall goalkeeper Matija Sarkic dies aged 26",
+      "https://itv.com/news/2024-06-15/millwall-goalkeeper-matija-sarkic-dies-aged-26"
+    ]
+  },
+  "Márton Fülöp": {
+    "born": "1983-05-03",
+    "source2": [
+      "UEFA: Former Hungary goalkeeper Márton Fülöp dies",
+      "https://uefa.com/news-media/news/0253-0d80a913bc0d-46d3c2ed8501-1000--former-hungary-goalkeeper-marton-fulop-dies"
+    ]
+  },
+  "Ugo Ehiogu": {
+    "born": "1972-11-03",
+    "source2": [
+      "UEFA: Ex-England defender Ugo Ehiogu dies aged 44",
+      "https://uefa.com/news-media/news/0238-0e96c3978b2d-d3cfe7fffb8e-1000--ex-england-defender-ugo-ehiogu-dies-aged-44"
+    ]
+  },
+  "Sven-Göran Eriksson": {
+    "born": "1948-02-05",
+    "source2": [
+      "Sky Sports: Sven-Göran Eriksson dies aged 76",
+      "https://www.skysports.com/football/news/11095/13203686/sven-goran-eriksson-former-england-boss-dies-aged-76"
+    ]
+  },
+  "Glenn Roeder": {
+    "born": "1955-12-13",
+    "source2": [
+      "Yahoo / PA: Former West Ham boss Glenn Roeder dies aged 65",
+      "https://uk.finance.yahoo.com/news/former-west-ham-boss-glenn-175417581.html"
+    ]
+  },
+  "Kevin Keegan": {
+    "born": "1951-02-14",
+    "source2": [
+      "The FA: Kevin Keegan 1951–2026",
+      "https://www.thefa.com/news/2026/jul/20/kevin-keegan-1951-2026"
+    ]
+  },
+  "Kenny Jackett": {
+    "born": "1962-01-05",
+    "source2": [
+      "Wolves: Kenny Jackett 1962–2026",
+      "https://www.wolves.co.uk/news/club/20260612-kenny-jackett-1962-2026/"
+    ]
+  },
+  "Stuart Gray": {
+    "born": "1973-12-18",
+    "source2": [
+      "Leeds United: RIP Stuart Gray 1973–2024",
+      "https://www.leedsunited.com/en/news/rip-stuart-gray-1973-2024"
+    ]
+  },
+  "Uriah Rennie": {
+    "born": "1959-12-08",
+    "source2": [
+      "The FA: Uriah Rennie statement",
+      "https://www.thefa.com/news/2025/jun/09/uriah-rennie-fa-statement-20250906"
+    ]
+  },
+  "Diogo Jota": {
+    "born": "1996-12-04",
+    "source2": [
+      "The FA: statement on Diogo Jota",
+      "https://www.thefa.com/news/2025/jul/03/diogo-jota-statement-obituary-20250307"
+    ]
+  },
+  "Marius Žaliūkas": {
+    "born": "1983-11-10",
+    "source2": [
+      "Leeds United: RIP Marius Žaliūkas 1983–2020",
+      "https://www.leedsunited.com/en/news/rip-marius-zaliukas-1983-2020"
+    ]
+  },
+  "Arnold Peralta": {
+    "born": "1989-03-29",
+    "source2": [
+      "Sports Illustrated: Arnold Peralta shot dead",
+      "https://www.si.com/soccer/2015/12/11/honduras-national-team-arnold-peralta-shot-dead"
+    ]
+  },
+  "Tito Vilanova": {
+    "born": "1968-09-17",
+    "source2": [
+      "UEFA: Ex-Barcelona boss Vilanova dies aged 45",
+      "https://www.uefa.com/news-media/news/0214-0e8a627f2dcf-a968731ed734-1000--ex-barcelona-boss-vilanova-dies-aged-45"
+    ]
+  },
+  "Joseph Koto": {
+    "born": "1960-01-01",
+    "born_approx": true,
+    "source2": [
+      "Afrik-Foot: death of Joseph Koto",
+      "https://www.afrik-foot.com/senegal-deces-de-joseph-koto-mane-pleure-son-ancien-selectionneur"
+    ],
+    "note": "Only 1 January 1960 is published as his birth date, which may be a placeholder, so his age is approximate."
+  }
+}

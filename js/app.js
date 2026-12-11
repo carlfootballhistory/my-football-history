@@ -118,6 +118,7 @@ function start() {
     ["other", "Other Games"],
     ["records", "Records"],
     ["stats", "Statistics"],
+    ["memoriam", "In Memoriam"],
     ["add", "＋ Add Match"],
   ];
   $("nav").innerHTML = tabs
@@ -869,6 +870,42 @@ function start() {
     if (b) stats(b.dataset.s);
   };
   stats();
+  // In Memoriam: people Carl saw who have since died (register from the workbook's
+  // Player Memorials sheet, birth dates and second sources in data/memorial-extra.json)
+  function memoriam() {
+    let list = DB.memorial || [],
+      byId = new Map(DB.matches.map((m) => [m.id, m])),
+      plainName = (n) =>
+        String(n)
+          .replace("†", "")
+          .normalize("NFKD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .trim()
+          .toLowerCase(),
+      players = new Map(DB.players.map((p) => [plainName(p.name), p.name])),
+      what = (x) =>
+        x.role === "Manager"
+          ? `manager of ${E(x.team)}`
+          : x.role === "Referee"
+            ? "referee"
+            : /unused|bench/i.test(x.role)
+              ? `on the ${E(x.team)} bench (did not play)`
+              : /used/i.test(x.role)
+                ? `came on for ${E(x.team)}`
+                : `played for ${E(x.team)}`;
+    return (
+      `<h2>In Memoriam</h2><p class="meta">Players, managers and officials I have seen who have since died. Deaths are taken from the verified register in the workbook and checked against a second source. Ages are at the date of death.</p><div class="memorial">` +
+      list
+        .map((x) => {
+          let m = byId.get(x.last),
+            pn = players.get(plainName(x.name));
+          return `<div class="mem"><h3>${pn ? `<span class="link" data-player="${E(pn)}">${E(x.name)}</span>` : E(x.name)} †</h3><p class="mem-dates">${x.born ? E(x.born) + " – " : ""}${E(x.died)}${x.age != null ? ` · aged ${x.ageApprox ? "about " : ""}${x.age}` : ""}</p><p class="meta">${E(x.about)}</p><p>${m ? `Last seen ${what(x)}<br>${mlink(m)}<br><span class="meta">${E(m.date)} · ${E(m.competition)} · ${x.games} game${x.games === 1 ? "" : "s"} seen</span>` : "Not found in the match data"}</p>${x.notes.length ? `<p class="mem-note">${x.notes.map(E).join("<br>")}</p>` : ""}<p class="meta">Sources: ${x.sources.map((s) => (s[1] ? `<a href="${E(s[1])}" target="_blank" rel="noopener">${E(s[0])}</a>` : E(s[0]))).join(" · ")}</p></div>`;
+        })
+        .join("") +
+      "</div>"
+    );
+  }
+  $("memoriam").innerHTML = memoriam();
   let next = Math.max(...DB.matches.map((m) => +m.id.slice(-6))) + 1;
   $("add").innerHTML =
     `<h2>＋ Add Match</h2><p class="meta">This builds a checked summary of a match. To add it to the site, add the match to the workbook (Visit Log and the event/line-up sheets), then run <code>scripts/build_data.py</code> and commit <code>data/football.json</code>.</p><div class="entry"><div class="entry-grid"><label>Match ID</label><input id="aid" readonly value="MATCH-${String(next).padStart(6, "0")}"><label>Category</label><select id="acat"><option>Coventry City game</option><option>Coventry Youth</option><option>Other</option></select><label>Date</label><input id="adate" type="date"><label>Kick-off</label><input id="akick" type="time"><label>Home team</label><input id="ahome"><label>Away team</label><input id="aaway"><label>Home score</label><input id="ahs" type="number"><label>Away score</label><input id="aas" type="number"><label>Competition</label><input id="acomp"><label>Round / Stage</label><input id="around"><label>Ground</label><input id="aground"><label>Location</label><input id="aloc"></div><h3>Goals</h3><textarea id="agoals" rows="5" placeholder="Team | Scorer | Minute | Penalty Yes/No | Own Goal Yes/No"></textarea><h3>Cards</h3><textarea id="acards" rows="5" placeholder="Team | Player | Minute | Card type"></textarea><h3>Home lineup</h3><textarea id="ahxi" rows="6" placeholder="Player | Starter/Used Substitute/Unused Substitute | On minute | Off minute"></textarea><h3>Away lineup</h3><textarea id="aaxi" rows="6" placeholder="Player | Starter/Used Substitute/Unused Substitute | On minute | Off minute"></textarea><div id="aval" class="valid">Complete required fields.</div><button id="build" type="button">Build validated package</button><pre id="package"></pre></div>`;

@@ -389,6 +389,8 @@ def build_memorial(wb, matches, players):
         k = plain(p["name"])
         x = extra.get(k, {})
         games = sorted((i for i in seen.get(k, {}) if i in by_id), key=lambda i: (by_id[i]["iso"], i))
+        if x.get("died"):  # a confirmed correction to the workbook's date
+            p["died"] = to_date(x["died"])
         born = to_date(x.get("born"))
         age = None
         if born and p["died"]:

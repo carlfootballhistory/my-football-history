@@ -291,15 +291,22 @@ def build_teams(matches, grounds):
     return teams
 
 
+# Neutral venues (cup semi-finals and finals). A game here counts towards
+# head-to-head records but not towards the Home & Away tracker, even though one
+# side is listed as the home team. Add any other neutral ground here.
+NEUTRAL_GROUNDS = {"Wembley Stadium"}
+
+
 def build_clubrows(matches, grounds):
     """Home & Away tracker: seen each club at home (h), away (a), and visited its ground (g)."""
+    played = [m for m in matches if m["cov"] and m["stadium"] not in NEUTRAL_GROUNDS]
     out = []
     for g in grounds:
         c = g["club"]
         out.append({
             "club": c, "league": g["league"],
-            "h": any(m["cov"] and m["home"] == COV and m["away"] == c for m in matches),
-            "a": any(m["cov"] and m["away"] == COV and m["home"] == c for m in matches),
+            "h": any(m["home"] == COV and m["away"] == c for m in played),
+            "a": any(m["away"] == COV and m["home"] == c for m in played),
             "g": g["visited"],
         })
     return out

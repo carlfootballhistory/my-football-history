@@ -5,149 +5,53 @@
 let DB;
 const E = (x) => String(x ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]),
   $ = (x) => document.getElementById(x);
-const ISO = {
-  ENG: "eng",
-  SCO: "sco",
-  WAL: "wal",
-  NIR: "nir",
-  IRL: "ie",
-  GRE: "gr",
-  EST: "ee",
-  FIN: "fi",
-  ITA: "it",
-  NED: "nl",
-  TUR: "tr",
-  GER: "de",
-  NCY: "ncy",
-  CYP: "cy",
-  LTU: "lt",
-  LUX: "lu",
-  MLT: "mt",
-  ARM: "am",
-  BEL: "be",
-  SVN: "si",
-  ROU: "ro",
-  LVA: "lv",
-  FRA: "fr",
-  CRO: "hr",
-  DEN: "dk",
-  POR: "pt",
-  ESP: "es",
-  JPN: "jp",
-  HON: "hn",
-  SEN: "sn",
-  UAE: "ae",
-  KOR: "kr",
-  SUI: "ch",
-  MEX: "mx",
-  GAB: "ga",
+// Country flags for Other Games. FIFA-style codes in the workbook map to the
+// SVG files in assets/flags (from the MIT-licensed flag-icons set, plus a
+// Northern Cyprus flag drawn for this site). Add a code here if a new
+// country appears; unknown codes show the code as a small text badge.
+const FLAGS = {
+  ENG: ["gb-eng", "England"],
+  SCO: ["gb-sct", "Scotland"],
+  WAL: ["gb-wls", "Wales"],
+  NIR: ["gb-nir", "Northern Ireland"],
+  IRL: ["ie", "Republic of Ireland"],
+  GRE: ["gr", "Greece"],
+  EST: ["ee", "Estonia"],
+  FIN: ["fi", "Finland"],
+  ITA: ["it", "Italy"],
+  NED: ["nl", "Netherlands"],
+  TUR: ["tr", "Turkey"],
+  GER: ["de", "Germany"],
+  NCY: ["ncy", "Northern Cyprus"],
+  CYP: ["cy", "Cyprus"],
+  LTU: ["lt", "Lithuania"],
+  LUX: ["lu", "Luxembourg"],
+  MLT: ["mt", "Malta"],
+  ARM: ["am", "Armenia"],
+  BEL: ["be", "Belgium"],
+  SVN: ["si", "Slovenia"],
+  ROU: ["ro", "Romania"],
+  LVA: ["lv", "Latvia"],
+  FRA: ["fr", "France"],
+  CRO: ["hr", "Croatia"],
+  DEN: ["dk", "Denmark"],
+  POR: ["pt", "Portugal"],
+  ESP: ["es", "Spain"],
+  JPN: ["jp", "Japan"],
+  HON: ["hn", "Honduras"],
+  SEN: ["sn", "Senegal"],
+  UAE: ["ae", "United Arab Emirates"],
+  KOR: ["kr", "South Korea"],
+  SUI: ["ch", "Switzerland"],
+  MEX: ["mx", "Mexico"],
+  GAB: ["ga", "Gabon"],
 };
-const TRIC = {
-  it: ["#009246", "#fff", "#ce2b37"],
-  fr: ["#0055a4", "#fff", "#ef4135"],
-  ie: ["#169b62", "#fff", "#ff883e"],
-  be: ["#111", "#ffd90c", "#ef3340"],
-  ro: ["#002b7f", "#fcd116", "#ce1126"],
-  lt: ["#fdb913", "#006a44", "#c1272d"],
-  ee: ["#4891d9", "#000", "#fff"],
-  nl: ["#ae1c28", "#fff", "#21468b"],
-  de: ["#000", "#dd0000", "#ffce00"],
-  am: ["#d90012", "#0033a0", "#f2a800"],
-  lu: ["#ed2939", "#fff", "#00a1de"],
-  hr: ["#ff0000", "#fff", "#171796"],
-  si: ["#fff", "#005da4", "#ed1c24"],
-  lv: ["#9e3039", "#fff", "#9e3039"],
-  mt: ["#fff", "#cf142b"],
-  sn: ["#00853f", "#fdef42", "#e31b23"],
-  ga: ["#009e60", "#fcd116", "#3a75c4"],
-};
-function svgFlag(c) {
-  let body = "";
-  if (TRIC[c]) {
-    let a = TRIC[c],
-      vertical = ["it", "fr", "ie", "be", "ro", "mt"].includes(c);
-    body = vertical
-      ? a
-          .map(
-            (x, i) =>
-              `<rect x="${(i * 30) / a.length}" width="${30 / a.length + 0.1}" height="20" fill="${x}"/>`,
-          )
-          .join("")
-      : a
-          .map(
-            (x, i) =>
-              `<rect y="${(i * 20) / a.length}" width="30" height="${20 / a.length + 0.1}" fill="${x}"/>`,
-          )
-          .join("");
-  } else if (c === "gr")
-    body =
-      '<rect width="30" height="20" fill="#0d5eaf"/><g fill="#fff"><rect y="4" width="30" height="2"/><rect y="9" width="30" height="2"/><rect y="14" width="30" height="2"/><rect y="18" width="30" height="2"/><rect width="12" height="11" fill="#0d5eaf"/><rect x="5" width="2" height="11"/><rect y="4.5" width="12" height="2"/></g>';
-  else if (c === "fi")
-    body =
-      '<rect width="30" height="20" fill="#fff"/><rect x="8" width="4" height="20" fill="#003580"/><rect y="8" width="30" height="4" fill="#003580"/>';
-  else if (c === "dk")
-    body =
-      '<rect width="30" height="20" fill="#c60c30"/><rect x="9" width="3" height="20" fill="#fff"/><rect y="8" width="30" height="3" fill="#fff"/>';
-  else if (c === "eng")
-    body =
-      '<rect width="30" height="20" fill="#fff"/><rect x="12" width="6" height="20" fill="#cf081f"/><rect y="7" width="30" height="6" fill="#cf081f"/>';
-  else if (c === "sco")
-    body =
-      '<rect width="30" height="20" fill="#0065bd"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/>';
-  else if (c === "wal")
-    body =
-      '<rect width="30" height="10" fill="#fff"/><rect y="10" width="30" height="10" fill="#00ab39"/><path d="M6 14l4-5 2 1 2-5 2 4 4-2-1 3 5 2-5 1 2 3-5-1-3 3-2-4-4 1 2-3-4 1z" fill="#d21034"/>';
-  else if (c === "nir")
-    body =
-      '<rect width="30" height="20" fill="#fff"/><rect x="13" width="4" height="20" fill="#c8102e"/><rect y="8" width="30" height="4" fill="#c8102e"/><polygon points="15,5 16.2,8 19.5,8 16.8,10 18,13 15,11 12,13 13.2,10 10.5,8 13.8,8" fill="#fff" stroke="#c8102e" stroke-width=".5"/><circle cx="15" cy="10" r="1.4" fill="#c8102e"/>';
-  else if (c === "ncy")
-    body =
-      '<rect width="30" height="20" fill="#fff"/><rect y="3" width="30" height="2" fill="#d40000"/><rect y="15" width="30" height="2" fill="#d40000"/><circle cx="14" cy="10" r="5" fill="#d40000"/><circle cx="16" cy="10" r="4" fill="#fff"/><circle cx="20" cy="10" r="1.2" fill="#d40000"/>';
-  else if (c === "tr")
-    body =
-      '<rect width="30" height="20" fill="#e30a17"/><circle cx="12" cy="10" r="6" fill="#fff"/><circle cx="14" cy="10" r="5" fill="#e30a17"/><circle cx="19" cy="10" r="1.5" fill="#fff"/>';
-  else if (c === "jp")
-    body = '<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#bc002d"/>';
-  else if (c === "ch")
-    body =
-      '<rect width="30" height="20" fill="#d52b1e"/><rect x="13" y="4" width="4" height="12" fill="#fff"/><rect x="9" y="8" width="12" height="4" fill="#fff"/>';
-  else if (c === "es")
-    body = '<rect width="30" height="20" fill="#aa151b"/><rect y="5" width="30" height="10" fill="#f1bf00"/>';
-  else if (c === "pt")
-    body =
-      '<rect width="12" height="20" fill="#046a38"/><rect x="12" width="18" height="20" fill="#da291c"/><circle cx="12" cy="10" r="3.2" fill="#ffcc00"/><rect x="10.5" y="7.5" width="3" height="5" fill="#fff" stroke="#c8102e" stroke-width=".5"/>';
-  else if (c === "cy")
-    body =
-      '<rect width="30" height="20" fill="#fff"/><ellipse cx="15" cy="9" rx="6" ry="4" fill="#d57800"/><path d="M10 15Q15 11 20 15" stroke="#4e8b3a" fill="none"/>';
-  else if (c === "ae")
-    body =
-      '<rect width="30" height="20" fill="#fff"/><rect width="7" height="20" fill="#ff0000"/><rect x="7" width="23" height="6.67" fill="#00732f"/><rect x="7" y="13.33" width="23" height="6.67" fill="#000"/>';
-  else if (c === "mx")
-    body =
-      '<rect width="10" height="20" fill="#006847"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#ce1126"/>';
-  else if (c === "hn")
-    body =
-      '<rect width="30" height="20" fill="#00bce4"/><rect y="6.67" width="30" height="6.66" fill="#fff"/><g fill="#00bce4" font-size="3"><text x="8" y="9">★</text><text x="20" y="9">★</text><text x="14" y="11">★</text><text x="8" y="13">★</text><text x="20" y="13">★</text></g>';
-  else if (c === "ga")
-    body =
-      '<rect width="10" height="20" fill="#009e60"/><rect x="10" width="10" height="20" fill="#fcd116"/><rect x="20" width="10" height="20" fill="#3a75c4"/>';
-  else if (c === "sn")
-    body =
-      '<rect width="10" height="20" fill="#00853f"/><rect x="10" width="10" height="20" fill="#fdef42"/><rect x="20" width="10" height="20" fill="#e31b23"/><circle cx="15" cy="10" r="2.2" fill="#00853f"/>';
-  else if (c === "kr")
-    body =
-      '<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="4.5" fill="#cd2e3a"/><path d="M10.5 10a4.5 4.5 0 0 0 9 0a4.5 4.5 0 0 1-9 0" fill="#0047a0"/><g stroke="#000" stroke-width="1"><path d="M5 4l4 2M5 6l4 2M21 12l4 2M21 14l4 2"/></g>';
-  else
-    body =
-      '<rect width="30" height="20" fill="#dfe8ed"/><text x="15" y="13" text-anchor="middle" font-size="7" fill="#20313b">' +
-      c.toUpperCase() +
-      "</text>";
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20" viewBox="0 0 30 20">${body}</svg>`;
-}
 function flag(code) {
-  let c = ISO[String(code || "").toUpperCase()] || String(code || "").toLowerCase();
-  if (!c) return "";
-  return `<span class="flag-svg" aria-label="${c}">${svgFlag(c)}</span>`;
+  let k = String(code || "").toUpperCase();
+  if (!k) return "";
+  let f = FLAGS[k];
+  if (!f) return `<span class="flag-svg flag-code" title="${E(k)}">${E(k)}</span>`;
+  return `<img class="flag-svg" src="assets/flags/${f[0]}.svg" alt="${E(f[1])}" title="${E(f[1])}" width="30" height="20" loading="lazy">`;
 }
 function T(h, r) {
   return `<table class="table"><thead><tr>${h.map((x) => `<th>${x}</th>`).join("")}</tr></thead><tbody>${r.join("")}</tbody></table>`;

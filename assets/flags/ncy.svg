@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="flag-icons-ncy" viewBox="0 0 640 480">
+  <!-- Northern Cyprus, drawn for this site (not part of flag-icons) -->
+  <path fill="#fff" d="M0 0h640v480H0z"/>
+  <path fill="#e30a17" d="M0 40h640v40H0zm0 360h640v40H0z"/>
+  <circle cx="272" cy="240" r="112" fill="#e30a17"/>
+  <circle cx="300" cy="240" r="90" fill="#fff"/>
+  <path fill="#e30a17" d="M330.0,240.0 L365.9,228.3 L365.9,190.5 L388.1,221.1 L424.1,209.4 L401.9,240.0 L424.1,270.6 L388.1,258.9 L365.9,289.5 L365.9,251.7Z"/>
+</svg>

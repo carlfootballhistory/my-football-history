@@ -293,7 +293,9 @@ function start() {
       rows = DB.clubrows.filter((c) => c.club !== "Coventry City"),
       ha = rows.filter((c) => c.h && c.a).length,
       pct = (a, b) => (b ? Math.round((1000 * a) / b) / 10 : 0);
-    return `<h3>${total} Grounds · ${done}/${total}</h3><div class="progress"><div class="fill blue" style="width:${pct(done, total)}%">${done} / ${total} Grounds Complete</div></div><h3>Home & Away · ${ha}/${rows.length}</h3><div class="progress"><div class="fill green" style="width:${pct(ha, rows.length)}%">${ha} / ${rows.length} Complete</div></div>`;
+    let bar = (label, sub, n, of, cls) =>
+      `<div class="pg"><div class="pg-top"><b>${label}</b><span><b>${n}</b> / ${of} · ${pct(n, of)}%</span></div><div class="pg-bar"><div class="${cls}" style="width:${pct(n, of)}%"></div></div><div class="sub">${sub}</div></div>`;
+    return `<div class="pg-wrap">${bar("92 Grounds", `${total - done} grounds still to visit`, done, total, "blue")}${bar("Home & Away", `Clubs I've seen Coventry play both at home and away · ${rows.length - ha} to go`, ha, rows.length, "green")}</div>`;
   }
   // ---- Upcoming away fixtures and historic grounds (Teams & Grounds tab)
   const MONTHS = {
@@ -376,33 +378,65 @@ function start() {
         "",
       )}</div><p class="meta">Grounds I've been to that no longer host league football. From the workbook's Historic Grounds sheet.</p>`;
   }
+  // ---- Clubs and Grounds (Teams & Grounds tab)
+  const LEAGUES = ["Premier League", "Championship", "League One", "League Two"];
+  function gfilter(key) {
+    return `<div class="filters" data-gf="${key}"><button class="on" data-f="all">All</button><button data-f="todo">Still to do</button><button data-f="done">Done</button></div>`;
+  }
+  function pill(ok, label, title) {
+    return `<span class="pill ${ok ? "ok" : "no"}" title="${title}${ok ? " ✓" : " – not yet"}">${ok ? "✓" : "✕"} ${label}</span>`;
+  }
+  function clubsView() {
+    return (
+      gfilter("clubs") +
+      LEAGUES.map((l) => {
+        let cs = DB.clubrows.filter((c) => c.league === l),
+          full = cs.filter((c) => c.club === "Coventry City" || (c.h && c.a)).length;
+        return `<section class="lg"><div class="lg-head"><h3>${l}</h3><span class="sub">${full}/${cs.length} seen home & away</span></div><div class="tiles">${cs
+          .map((c) => {
+            let me = c.club === "Coventry City",
+              all = me || (c.h && c.a && c.g),
+              g = DB.grounds.find((g) => g.club === c.club) || {};
+            return `<details class="tile ${all ? "done" : "todo"}${me ? " me" : ""}"><summary><div class="tile-name">${E(c.club)}</div><div class="sub">${E(g.stadium || "")}</div><div class="pills">${me ? '<span class="pill ok">My club</span>' : pill(c.h, "Home", "Seen them at Coventry") + pill(c.a, "Away", "Seen Coventry away at theirs") + pill(c.g, "Ground", "Been to their ground")}</div></summary><div class="detail">${me ? `<p>${DB.matches.filter((m) => m.cov).length} Coventry games seen in all.</p>` : oppHistory({ home: c.club, away: "Coventry City" }, g.stadium)}</div></details>`;
+          })
+          .join("")}</div></section>`;
+      }).join("") +
+      "<p class=\"meta\">Home = I've seen them play at Coventry. Away = I've seen Coventry play at their ground. Ground = I've been to their ground for any game. Neutral venues such as Wembley don't count. Click a club for my record against them.</p>"
+    );
+  }
+  function groundsView() {
+    return (
+      gfilter("grounds") +
+      LEAGUES.map((l) => {
+        let gs = DB.grounds.filter((g) => g.league === l),
+          n = gs.filter((g) => g.visited).length;
+        return `<section class="lg"><div class="lg-head"><h3>${l}</h3><span class="sub">${n}/${gs.length} grounds visited</span><div class="pg-bar mini"><div class="blue" style="width:${(100 * n) / gs.length}%"></div></div></div><div class="tiles">${gs
+          .map((g) => {
+            let ms = DB.matches
+                .filter((m) => m.stadium === g.stadium)
+                .sort((a, b) => b.iso.localeCompare(a.iso)),
+              nextUp = DB.upcoming.find(
+                (x) => x.ground === g.stadium && parseDay(x.date) >= new Date().setHours(0, 0, 0, 0),
+              );
+            return `<details class="tile ${g.visited ? "done" : "todo"}"><summary><div class="tile-name">${E(g.stadium)}</div><div class="sub">${E(g.club)} · ${E(g.city)} · ${Number(g.capacity).toLocaleString()}</div><div class="pills">${g.visited ? `<span class="pill ok">✓ ${g.visits} visit${g.visits === 1 ? "" : "s"}</span>${g.first ? `<span class="sub">first ${E(g.first)}</span>` : ""}` : '<span class="pill no">Not visited yet</span>'}${nextUp ? `<span class="tag new">Going ${E(nextUp.date)}</span>` : ""}</div></summary><div class="detail">${ms.length ? `<h4>Games I've seen at ${E(g.stadium)}</h4>${ms.map((m) => `<p class="hist ${m.cov ? m.wdl || "" : ""}">${m.cov ? wdlChip(m) : ""}<a href="#${m.id}">${E(m.date)} · ${E(m.home)} ${m.hs}–${m.as} ${E(m.away)}</a> <span class="sub">${E(m.competition)}</span></p>`).join("")}` : "<p>No games logged here yet.</p>"}</div></details>`;
+          })
+          .join("")}</div></section>`;
+      }).join("") +
+      '<p class="meta">Click a ground for the games I\'ve seen there.</p>'
+    );
+  }
+  $("grounds").addEventListener("click", (e) => {
+    let b = e.target.closest("[data-gf] button");
+    if (!b) return;
+    let f = b.dataset.f;
+    b.parentNode.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    $("gb")
+      .querySelectorAll(".tile")
+      .forEach((t) => (t.style.display = f === "all" || t.classList.contains(f) ? "" : "none"));
+  });
   function gview(v) {
-    if (v === "clubs")
-      $("gb").innerHTML =
-        '<div class="league-grid">' +
-        ["Premier League", "Championship", "League One", "League Two"]
-          .map(
-            (l) =>
-              `<section><h3>${l}</h3>${T(
-                ["Club", "H", "A", "Ground"],
-                DB.clubrows
-                  .filter((c) => c.league === l)
-                  .map(
-                    (c) =>
-                      `<tr><td>${E(c.club)}</td><td>${c.h ? "✓" : "✕"}</td><td>${c.a ? "✓" : "✕"}</td><td>${c.g ? "✓" : "✕"}</td></tr>`,
-                  ),
-              )}</section>`,
-          )
-          .join("") +
-        "</div>";
-    else if (v === "grounds")
-      $("gb").innerHTML = T(
-        ["Club", "Ground", "City", "Capacity", "Visits"],
-        DB.grounds.map(
-          (g) =>
-            `<tr><td>${E(g.club)}</td><td>${E(g.stadium)}</td><td>${E(g.city)}</td><td>${Number(g.capacity).toLocaleString()}</td><td>${g.visits}</td></tr>`,
-        ),
-      );
+    if (v === "clubs") $("gb").innerHTML = clubsView();
+    else if (v === "grounds") $("gb").innerHTML = groundsView();
     else if (v === "historic") $("gb").innerHTML = historicView();
     else $("gb").innerHTML = upcomingView();
     sort($("gb"));

@@ -690,7 +690,117 @@ function start() {
     $("pp").scrollTop = 0;
   }
   players();
-  $("youth").innerHTML = "<h2>Youth Games</h2>" + youth.map(card).join("");
+  // ---- Youth tab
+  function youthView() {
+    let ids = new Set(youth.map((m) => m.id)),
+      res = (m) => {
+        let h = isCov(m.home),
+          f = h ? +m.hs : +m.as,
+          a = h ? +m.as : +m.hs;
+        return { f, a, r: f > a ? "W" : f < a ? "L" : "D", side: h ? m.home : m.away };
+      },
+      t = { g: youth.length, w: 0, d: 0, l: 0, gf: 0, ga: 0 };
+    youth.forEach((m) => {
+      let x = res(m);
+      t[x.r.toLowerCase()]++;
+      t.gf += x.f;
+      t.ga += x.a;
+    });
+    let on = (x) => !/unused|unconfirmed|unverified/i.test(x.role),
+      yp = DB.players
+        .map((p) => {
+          let s = PSTAT[p.name],
+            ya = s.apps.filter((x) => ids.has(x.id) && isCov(x.team) && on(x)),
+            yg = p.goals.filter((g) => ids.has(g.id) && isCov(g.team)),
+            senior = s.apps.filter((x) => !ids.has(x.id) && x.team === "Coventry City" && on(x)),
+            sg = p.goals.filter((g) => !ids.has(g.id) && g.team === "Coventry City");
+          return { p, s, ya, yg, senior, sg };
+        })
+        .filter((r) => (r.ya.length || r.yg.length) && !/not (yet )?identified|^unknown/i.test(r.p.name)),
+      grads = yp
+        .filter((r) => r.senior.length)
+        .sort((a, b) => b.senior.length - a.senior.length || a.p.name.localeCompare(b.p.name)),
+      oppLater = DB.players
+        .map((p) => {
+          let s = PSTAT[p.name],
+            vs = s.apps.filter((x) => ids.has(x.id) && !isCov(x.team) && on(x)),
+            later = s.apps.filter((x) => !ids.has(x.id) && on(x));
+          return { p, vs, later };
+        })
+        .filter((r) => r.vs.length && r.later.length),
+      nice = (iso) =>
+        iso ? new Date(iso + "T12:00").toLocaleDateString("en-GB", { month: "short", year: "numeric" }) : "";
+    return (
+      `<h2>Youth Games</h2>` +
+      statCards([
+        [t.g, "Youth games seen", "🌱", "U21, CC and other Coventry youth sides"],
+        [`${t.w}-${t.d}-${t.l}`, "Won-drawn-lost", "🏆", `${Math.round((100 * t.w) / t.g)}% won`],
+        [`${t.gf}–${t.ga}`, "Goals for–against", "⚽", `${(t.gf / t.g).toFixed(1)} scored per game`],
+        [yp.length, "Coventry youth players", "👕", "seen in youth games"],
+        [grads.length, "Went on to the first team", "🎓", "and I've seen them there"],
+      ]) +
+      chart("Youth record", [wdlRow("All youth games", t)], { legend: wdlLegend() }) +
+      `<h3 class="sec">Games</h3>` +
+      youth
+        .map((m) => {
+          let x = res(m);
+          return card({ ...m, wdl: x.r });
+        })
+        .join("") +
+      (grads.length
+        ? `<h3 class="sec">🎓 From the academy to the first team</h3><p class="meta">Coventry youth players I've seen who I've also seen play for the Coventry first team (any game, including friendlies).</p><div class="grad-grid">${grads
+            .map((r) => {
+              let yf = r.ya
+                  .map((x) => x.m?.iso)
+                  .filter(Boolean)
+                  .sort()[0],
+                sf = r.senior
+                  .map((x) => x.m?.iso)
+                  .filter(Boolean)
+                  .sort()[0];
+              return `<div class="grad">${avatar(r.p.name, true)}<div><div class="tile-name">${plink(r.p.name)}</div><div class="sub">Youth: ${r.ya.length} game${r.ya.length === 1 ? "" : "s"}${r.yg.length ? `, ${r.yg.length} goal${r.yg.length === 1 ? "" : "s"}` : ""} · first seen ${nice(yf)}</div><div class="sub">First team: <b>${r.senior.length}</b> game${r.senior.length === 1 ? "" : "s"}${r.sg.length ? `, <b>${r.sg.length}</b> goal${r.sg.length === 1 ? "" : "s"}` : ""} · first seen ${nice(sf)}</div></div></div>`;
+            })
+            .join("")}</div>`
+        : "") +
+      `<div class="lb-grid" style="margin-top:14px">` +
+      board(
+        "Most youth appearances seen",
+        "👕",
+        [...yp]
+          .sort((a, b) => b.ya.length - a.ya.length || a.p.name.localeCompare(b.p.name))
+          .map((r) => ({
+            name: r.p.name,
+            cov: true,
+            v: r.ya.length,
+            sub: r.senior.length ? "🎓 first team" : "",
+          })),
+        "games",
+      ) +
+      board(
+        "Top youth scorers seen",
+        "⚽",
+        [...yp]
+          .sort((a, b) => b.yg.length - a.yg.length || a.p.name.localeCompare(b.p.name))
+          .map((r) => ({
+            name: r.p.name,
+            cov: true,
+            v: r.yg.length,
+            sub: r.senior.length ? "🎓 first team" : "",
+          })),
+        "goals",
+      ) +
+      `</div>` +
+      (oppLater.length
+        ? `<h3 class="sec">Youth opponents I've seen again</h3><p class="meta">Players who faced a Coventry youth side and who I've since seen in other games.</p><div class="grad-grid">${oppLater
+            .map(
+              (r) =>
+                `<div class="grad">${avatar(r.p.name, false)}<div><div class="tile-name">${plink(r.p.name)}</div><div class="sub">v Coventry youth for ${E([...new Set(r.vs.map((x) => x.team))].join(", "))}</div><div class="sub">Seen ${r.later.length} more time${r.later.length === 1 ? "" : "s"} · ${E([...new Set(r.later.map((x) => x.team))].join(", "))}</div></div></div>`,
+            )
+            .join("")}</div>`
+        : "")
+    );
+  }
+  $("youth").innerHTML = youthView();
   $("other").innerHTML = "<h2>Other Games</h2>" + other.map(card).join("");
   // ---- Records > Players: podium leaderboards
   function avatar(name, cov) {
@@ -709,7 +819,7 @@ function start() {
     return `<span class="link" data-player="${E(name)}">${E(name)}</span>`;
   }
   function board(title, icon, rows, unit) {
-    rows = rows.filter((r) => r.v > 0).slice(0, 10);
+    rows = rows.filter((r) => r.v > 0 && !/not (yet )?identified|^unknown/i.test(r.name)).slice(0, 10);
     if (!rows.length) return "";
     let pod = [rows[1], rows[0], rows[2]]
       .map((r, i) =>
@@ -1695,6 +1805,255 @@ function start() {
       )
     );
   }
+  // ---- Statistics > Players / Teams / Grounds
+  function statCards(list) {
+    return `<div class="cards stat-cards">${list
+      .map(
+        ([v, l, ic, sub]) =>
+          `<div class="card"><span class="ico">${ic}</span><div><div class="big">${v}</div><b>${l}</b><div class="sub">${sub || ""}</div></div></div>`,
+      )
+      .join("")}</div>`;
+  }
+  function searchBox(ph) {
+    return `<div class="tools"><input class="tsearch" placeholder="${ph}"><span class="sub tcount"></span></div>`;
+  }
+  function statPlayers() {
+    let rows = DB.players.map((p) => ({ p, s: PSTAT[p.name] })),
+      cov = DB.players.filter(forCov).length,
+      goals = DB.players.reduce((a, p) => a + p.goals.length, 0),
+      newBy = {},
+      top15 = [...rows].sort((a, b) => b.s.games - a.s.games).slice(0, 15);
+    rows.forEach(({ s }) => {
+      let m = s.apps
+        .map((x) => x.m)
+        .filter(Boolean)
+        .sort((a, b) => a.iso.localeCompare(b.iso))[0];
+      if (m) newBy[m.season] = (newBy[m.season] || 0) + 1;
+    });
+    let seasonsNew = Object.entries(newBy).sort((a, b) => b[0].localeCompare(a[0])),
+      perGame = Math.round(rows.reduce((a, r) => a + r.s.games, 0) / DB.matches.length);
+    return (
+      statCards([
+        [DB.players.length.toLocaleString(), "Players seen", "👥", `about ${perGame} per game`],
+        [cov, "Coventry players", "👕", "any Coventry side"],
+        [(DB.players.length - cov).toLocaleString(), "Opposition players", "🛡️", "never played for Coventry"],
+        [
+          goals,
+          "Goals with a named scorer",
+          "⚽",
+          `${DB.players.filter((p) => p.goals.length).length} different scorers`,
+        ],
+        [
+          rows.filter((r) => r.s.games === 1).length.toLocaleString(),
+          "Seen only once",
+          "👋",
+          `${Math.round((100 * rows.filter((r) => r.s.games === 1).length) / rows.length)}% of all players`,
+        ],
+      ]) +
+      `<div class="chart-grid">${chart(
+        "Most watched players",
+        top15.map(({ p, s }) => ({
+          label: p.name,
+          parts: [
+            ["B", s.starts],
+            ["D", s.games - s.starts],
+          ],
+          value: `${s.games} games · ${p.goals.length} goals`,
+        })),
+        {
+          legend: [
+            ["B", "Starts"],
+            ["D", "Sub apps"],
+          ],
+        },
+      )}${chart(
+        "New players seen each season",
+        seasonsNew.map(([se, n]) => ({ label: se, parts: [["W", n]], value: n })),
+      )}</div>` +
+      `<h3>Every player</h3>${searchBox("Search players or teams")}` +
+      T(
+        [
+          "Player",
+          "Teams",
+          "Games",
+          "Starts",
+          "Sub apps",
+          "Goals",
+          "Yellow",
+          "Red",
+          "First seen",
+          "Last seen",
+        ],
+        rows
+          .sort((a, b) => b.s.games - a.s.games || a.p.name.localeCompare(b.p.name))
+          .map(
+            ({ p, s }) =>
+              `<tr><td>${plink(p.name)}</td><td class="sub">${s.teams.map(E).join(", ")}</td><td>${s.games}</td><td>${s.starts}</td><td>${s.subs}</td><td>${p.goals.length}</td><td>${s.y}</td><td>${s.r}</td><td class="sub">${s.first}</td><td class="sub">${s.last}</td></tr>`,
+          ),
+      )
+    );
+  }
+  function teamLink(t) {
+    return `<span class="link" data-teamlink="${E(t)}">${E(t)}</span>`;
+  }
+  function statTeams() {
+    let rivals = TEAMS.filter((t) => t.team !== "Coventry City"),
+      h2h = rivals.filter((t) => t.h2h),
+      countries = new Set(TEAMS.map((t) => t.cc).filter(Boolean)),
+      top = [...h2h].sort((a, b) => b.h2h - a.h2h || a.team.localeCompare(b.team)).slice(0, 15),
+      byLeague = ["Premier League", "Championship", "League One", "League Two", "Other teams"].map((l) => {
+        let ts = TEAMS.filter((t) => t.league === l);
+        return {
+          label: l,
+          parts: [["B", ts.length]],
+          value: `${ts.length} teams · ${ts.reduce((a, t) => a + t.apps, 0)} appearances`,
+        };
+      });
+    return (
+      statCards([
+        [TEAMS.length, "Teams seen", "🛡️", `${countries.size} countries`],
+        [h2h.length, "Coventry opponents", "⚔️", "teams Coventry have played"],
+        [rivals.filter((t) => !h2h.includes(t)).length, "Others seen", "🌍", "never v Coventry"],
+        [
+          rivals.filter((t) => t.h2h >= 3 && t.l === 0).length,
+          "Unbeaten against",
+          "💪",
+          "3+ games, never lost",
+        ],
+        [rivals.filter((t) => t.h2h >= 3 && t.w === 0).length, "Never beaten", "😩", "3+ games, no win"],
+      ]) +
+      `<div class="chart-grid">${chart(
+        "Most played opponents",
+        top.map((t) => wdlRow(t.team, t)),
+        { legend: wdlLegend() },
+      )}${chart("Teams seen by division", byLeague)}</div>` +
+      `<h3>Every team</h3>${searchBox("Search teams or divisions")}` +
+      T(
+        ["Team", "Division", "Seen", "v Cov", "W", "D", "L", "GF", "GA", "Win %", "Last seen"],
+        [...TEAMS]
+          .sort((a, b) => b.apps - a.apps || a.team.localeCompare(b.team))
+          .map(
+            (t) =>
+              `<tr><td>${t.cc ? flag(t.cc) : ""}${teamLink(t.team)}</td><td class="sub">${E(t.league)}</td><td>${t.apps}</td><td>${t.h2h || ""}</td><td>${t.h2h ? t.w : ""}</td><td>${t.h2h ? t.d : ""}</td><td>${t.h2h ? t.l : ""}</td><td>${t.h2h ? t.gf : ""}</td><td>${t.h2h ? t.ga : ""}</td><td>${t.h2h ? pct(t.w, t.h2h) : ""}</td><td class="sub">${t.last}</td></tr>`,
+          ),
+      )
+    );
+  }
+  function statGrounds() {
+    let gs = [...group(chrono, (m) => m.stadium)].map(([st, ms]) => {
+        let cov = ms.filter((m) => m.category === "Coventry City game"),
+          att = ms.filter((m) => +m.attendance);
+        return {
+          st,
+          ms,
+          cov,
+          t: tally(cov),
+          c: country(ms[0]),
+          cc: ms[0].home === "Coventry City" ? "ENG" : ms[0].hc,
+          goals: ms.reduce((a, m) => a + +m.hs + +m.as, 0),
+          avg: att.length ? Math.round(att.reduce((a, m) => a + +m.attendance, 0) / att.length) : 0,
+          miles: +ms[0].miles || 0,
+          first: ms[0],
+          last: ms.at(-1),
+        };
+      }),
+      countries = new Set(gs.map((g) => g.c)),
+      most = [...gs].sort((a, b) => b.ms.length - a.ms.length),
+      far = [...gs].sort((a, b) => b.miles - a.miles)[0],
+      newest = [...gs].sort((a, b) => b.first.iso.localeCompare(a.first.iso))[0],
+      byYear = {};
+    gs.forEach((g) => (byYear[g.first.iso.slice(0, 4)] = (byYear[g.first.iso.slice(0, 4)] || 0) + 1));
+    return (
+      statCards([
+        [gs.length, "Grounds visited", "🏟️", `${countries.size} countries`],
+        [DB.grounds.filter((g) => g.visited).length + "/92", "League grounds", "🗺️", "current 92"],
+        [most[0].ms.length, "Most visited", "🏠", E(most[0].st)],
+        [num(far.miles), "Furthest trip (miles)", "✈️", E(far.st)],
+        [E(newest.first.date), "Newest ground", "⭐", E(newest.st)],
+      ]) +
+      `<div class="chart-grid">${chart(
+        "Most visited grounds (excluding home)",
+        most
+          .filter((g) => !/Coventry Building Society Arena|Highfield Road/.test(g.st))
+          .slice(0, 15)
+          .map((g) => ({
+            label: g.st,
+            parts: g.t.g
+              ? [
+                  ["W", g.t.w],
+                  ["D", g.t.d],
+                  ["L", g.t.l],
+                  ["B", g.ms.length - g.t.g],
+                ]
+              : [["B", g.ms.length]],
+            value: `${g.ms.length} games`,
+          })),
+        { legend: [...wdlLegend(), ["B", "Other games"]] },
+      )}${chart(
+        "New grounds by year",
+        Object.entries(byYear)
+          .sort((a, b) => b[0].localeCompare(a[0]))
+          .map(([y, n]) => ({ label: y, parts: [["W", n]], value: n })),
+      )}</div>` +
+      `<h3>Every ground</h3>${searchBox("Search grounds or countries")}` +
+      T(
+        [
+          "Ground",
+          "Country",
+          "Games",
+          "Coventry W-D-L",
+          "Goals seen",
+          "Avg crowd",
+          "Round trip (miles)",
+          "First visit",
+          "Last visit",
+        ],
+        most.map(
+          (g) =>
+            `<tr class="grow" data-ground="${E(g.st)}"><td>${flag(g.cc)}<span class="link">${E(g.st)}</span></td><td>${E(g.c)}</td><td>${g.ms.length}</td><td>${g.t.g ? `${g.t.w}-${g.t.d}-${g.t.l}` : "—"}</td><td>${g.goals}</td><td>${g.avg || "—"}</td><td>${g.miles || "—"}</td><td class="sub">${g.first.iso}</td><td class="sub">${g.last.iso}</td></tr>`,
+        ),
+      )
+    );
+  }
+  $("stats").addEventListener("input", (e) => {
+    if (!e.target.classList.contains("tsearch")) return;
+    let q = e.target.value.toLowerCase(),
+      tb = e.target.closest(".tools").nextElementSibling?.tBodies?.[0];
+    if (!tb) return;
+    let n = 0;
+    [...tb.rows].forEach((r) => {
+      if (r.classList.contains("gdetail")) return r.remove();
+      let ok = !q || r.textContent.toLowerCase().includes(q);
+      r.style.display = ok ? "" : "none";
+      n += ok;
+    });
+    e.target.nextElementSibling.textContent = `${n} shown`;
+  });
+  $("stats").addEventListener("click", (e) => {
+    let t = e.target.closest("[data-teamlink]");
+    if (t) {
+      tab("teams");
+      $("tq").value = t.dataset.teamlink;
+      teams();
+      let d = $("tt").querySelector(".tile");
+      if (d) d.open = true;
+      window.scrollTo(0, 0);
+      return;
+    }
+    let r = e.target.closest("tr.grow");
+    if (!r || e.target.closest("a")) return;
+    if (r.nextElementSibling?.classList.contains("gdetail")) return r.nextElementSibling.remove();
+    let ms = chrono.filter((m) => m.stadium === r.dataset.ground).reverse();
+    r.insertAdjacentHTML(
+      "afterend",
+      `<tr class="gdetail"><td colspan="9">${ms
+        .map(
+          (m) =>
+            `<p class="hist ${m.cov ? m.wdl : ""}">${m.cov ? `<span class="chip ${m.wdl}">${m.wdl}</span>` : ""}<a href="#${m.id}">${E(m.date)} · ${E(m.home)} ${m.hs}–${m.as} ${E(m.away)}</a> <span class="sub">${E(m.competition)}${+m.attendance ? " · " + num(m.attendance) : ""}</span></p>`,
+        )
+        .join("")}</td></tr>`,
+    );
+  });
   function stats(v = "overview") {
     if (v === "overview") $("statBody").innerHTML = statsOverview();
     else if (v === "seasons")
@@ -1704,21 +2063,9 @@ function start() {
           ["Season", ...RECORD_HEAD.slice(1)],
           seasonRows.map((r) => teamRow({ ...r, t: r.s })),
         );
-    else if (v === "players")
-      $("statBody").innerHTML = T(
-        ["Player", "Games played", "Goals"],
-        [...DB.players]
-          .sort((a, b) => played(b) - played(a))
-          .map((p) => `<tr><td>${E(p.name)}</td><td>${played(p)}</td><td>${p.goals.length}</td></tr>`),
-      );
-    else if (v === "teams")
-      $("statBody").innerHTML = T(
-        ["Team", "Apps", "W", "D", "L", "GF", "GA"],
-        DB.teams.map(
-          (t) =>
-            `<tr><td>${E(t.team)}</td><td>${t.apps}</td><td>${t.w}</td><td>${t.d}</td><td>${t.l}</td><td>${t.gf}</td><td>${t.ga}</td></tr>`,
-        ),
-      );
+    else if (v === "players") $("statBody").innerHTML = statPlayers();
+    else if (v === "teams") $("statBody").innerHTML = statTeams();
+    else if (v === "grounds") $("statBody").innerHTML = statGrounds();
     else if (v === "goals")
       $("statBody").innerHTML =
         goalCards() +

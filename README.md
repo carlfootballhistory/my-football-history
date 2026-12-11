@@ -26,3 +26,7 @@ The script prints the number of matches and the latest one, so you can check it 
 - Opposition starters' substitution minutes are not in the workbook. The script keeps the ones already in `data/football.json`, so they are not lost on a rebuild.
 - Own goals are shown on the match card but not counted in a player's goal total.
 - To preview locally, run `python -m http.server` in this folder and open http://localhost:8000. Opening `index.html` directly from disk will not load the data.
+
+## In Memoriam tab
+
+The list of people comes from the workbook's **Player Memorials** sheet, which gives the date of death and the first source. Dates of birth and a second source are kept by hand in `data/memorial-extra.json`, because the workbook doesn't hold them. When someone is added to Player Memorials, add a matching entry to that file. The build script then works out their age and the last game you saw them in, whether they played, managed or refereed it.

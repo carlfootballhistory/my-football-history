@@ -878,7 +878,7 @@ function start() {
                 `<section class="og"><div class="og-head">${(() => {
                   let [name, c] = k.split("\u0001"),
                     fc = ogroup === "country" ? k : c;
-                  return `${fc && ccOf(fc) ? flag(ccOf(fc)) : ""}<h3>${E(name)}${c ? ` <span class="og-c">${E(c)}</span>` : ""}</h3>`;
+                  return `${fc && ccOf(fc) ? flag(ccOf(fc)) : ogroup === "competition" ? `<span class="og-intl">${/UEFA|Euro/i.test(name) ? "🇪🇺" : "🌍"}</span>` : ""}<h3>${E(name)}${c ? ` <span class="og-c">${E(c)}</span>` : ""}</h3>`;
                 })()}<span class="sub">${ms.length} game${ms.length === 1 ? "" : "s"} · ${((g) => `${g} goal${g === 1 ? "" : "s"}`)(ms.reduce((a, m) => a + +m.hs + +m.as, 0))}${ogroup !== "country" && !k.includes("\u0001") ? " · " + E([...new Set(ms.map(loc))].join(", ")) : ""}</span></div>${ms.map(card).join("")}</section>`,
             )
             .join("")) +

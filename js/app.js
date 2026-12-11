@@ -692,6 +692,183 @@ function start() {
   players();
   $("youth").innerHTML = "<h2>Youth Games</h2>" + youth.map(card).join("");
   $("other").innerHTML = "<h2>Other Games</h2>" + other.map(card).join("");
+  // ---- Records > Players: podium leaderboards
+  function avatar(name, cov) {
+    let clean = name.replace(/\s*†/, ""),
+      ini = clean
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((w) => w[0])
+        .slice(0, 2)
+        .join("")
+        .toUpperCase(),
+      h = [...clean].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
+    return `<span class="av${cov ? " cov" : ""}" style="${cov ? "" : `background:hsl(${h},35%,46%)`}">${E(ini)}</span>`;
+  }
+  function plink(name) {
+    return `<span class="link" data-player="${E(name)}">${E(name)}</span>`;
+  }
+  function board(title, icon, rows, unit) {
+    rows = rows.filter((r) => r.v > 0).slice(0, 10);
+    if (!rows.length) return "";
+    let pod = [rows[1], rows[0], rows[2]]
+      .map((r, i) =>
+        r
+          ? `<div class="pod p${[2, 1, 3][i]}">${avatar(r.name, r.cov)}<div class="pos">${[2, 1, 3][i]}</div><div class="pname">${plink(r.name)}</div><div class="pval">${r.label ?? r.v}</div><div class="sub">${r.sub || unit}</div></div>`
+          : "<div></div>",
+      )
+      .join("");
+    return `<section class="lb"><h3><span class="rico">${icon}</span>${title}</h3><div class="podium">${pod}</div>${
+      rows.length > 3
+        ? `<ol class="lb-rest" start="4">${rows
+            .slice(3)
+            .map(
+              (r, i) =>
+                `<li><span class="rk">${i + 4}</span>${avatar(r.name, r.cov)}<span>${plink(r.name)}${r.sub ? ` <span class="sub">${E(r.sub)}</span>` : ""}</span><b>${r.label ?? r.v}</b></li>`,
+            )
+            .join("")}</ol>`
+        : ""
+    }</section>`;
+  }
+  function playerRecords() {
+    let on = (x) => !/unused|unconfirmed|unverified/i.test(x.role),
+      rows = DB.players.map((p) => {
+        let s = PSTAT[p.name],
+          covApps = s.apps.filter((x) => isCov(x.team) && on(x)),
+          vsApps = s.apps.filter((x) => !isCov(x.team) && isCov(x.opp) && on(x)),
+          covGoals = p.goals.filter((g) => isCov(g.team)),
+          vsGoals = p.goals.filter((g) => !isCov(g.team) && isCov(g.opp)),
+          perGame = {};
+        p.goals.forEach((g) => (perGame[g.id] = (perGame[g.id] || 0) + 1));
+        let hauls = Object.entries(perGame),
+          seasons = new Set(
+            s.apps
+              .filter(on)
+              .map((x) => x.m?.season)
+              .filter(Boolean),
+          );
+        return {
+          p,
+          s,
+          cov: forCov(p),
+          covApps: covApps.length,
+          covStarts: covApps.filter((x) => x.role === "Starter").length,
+          covSubs: covApps.filter((x) => /used sub/i.test(x.role)).length,
+          vsApps: vsApps.length,
+          covGoals: covGoals.length,
+          vsGoals: vsGoals.length,
+          braces: hauls.filter(([, n]) => n >= 2).length,
+          tricks: hauls.filter(([, n]) => n >= 3).length,
+          hauls,
+          seasons: [...seasons].sort(),
+        };
+      }),
+      top = (key, f = () => true) =>
+        rows.filter(f).sort((a, b) => key(b) - key(a) || a.p.name.localeCompare(b.p.name)),
+      R = (r, v, extra = {}) => ({ name: r.p.name, cov: r.cov, v, ...extra }),
+      singles = rows
+        .flatMap((r) => r.hauls.filter(([, n]) => n >= 3).map(([id, n]) => ({ r, id, n, m: MID[id] })))
+        .sort((a, b) => b.n - a.n || (b.m?.iso || "").localeCompare(a.m?.iso || "")),
+      gpg = top(
+        (r) => r.covGoals / r.covApps,
+        (r) => r.covApps >= 15,
+      );
+    return (
+      `<p class="meta">Every Coventry side (first team, U21 and others) counts as Coventry. "Against Coventry" means playing for another club against a Coventry side. Click any name for the player's profile.</p>` +
+      `<h3>Appearances</h3><div class="lb-grid">` +
+      board(
+        "Most Coventry appearances seen",
+        "👕",
+        top((r) => r.covApps).map((r) => R(r, r.covApps, { sub: `${r.covStarts} starts` })),
+        "games",
+      ) +
+      board(
+        "Most appearances against Coventry",
+        "🛡️",
+        top((r) => r.vsApps).map((r) =>
+          R(r, r.vsApps, {
+            sub: [...new Set(r.s.apps.filter((x) => !isCov(x.team)).map((x) => x.team))]
+              .slice(0, 2)
+              .join(", "),
+          }),
+        ),
+        "games",
+      ) +
+      board(
+        "Most watched overall",
+        "👀",
+        top((r) => r.s.games).map((r) => R(r, r.s.games)),
+        "games",
+      ) +
+      board(
+        "Super-sub: most sub appearances",
+        "🔁",
+        top((r) => r.covSubs).map((r) => R(r, r.covSubs)),
+        "for Coventry",
+      ) +
+      `</div><h3>Goals</h3><div class="lb-grid">` +
+      board(
+        "Top Coventry scorers seen",
+        "⚽",
+        top((r) => r.covGoals).map((r) => R(r, r.covGoals, { sub: `in ${r.covApps} games` })),
+        "goals",
+      ) +
+      board(
+        "Most goals against Coventry",
+        "😤",
+        top((r) => r.vsGoals).map((r) => R(r, r.vsGoals)),
+        "goals",
+      ) +
+      board(
+        "Best goals per game (Coventry, 15+ games)",
+        "🎯",
+        gpg.map((r) =>
+          R(r, r.covGoals / r.covApps, {
+            label: (r.covGoals / r.covApps).toFixed(2),
+            sub: `${r.covGoals} in ${r.covApps}`,
+          }),
+        ),
+        "",
+      ) +
+      board(
+        "Most braces seen (2+ in a game)",
+        "✌️",
+        top((r) => r.braces).map((r) =>
+          R(r, r.braces, { sub: r.tricks ? `incl. ${r.tricks} hat-trick${r.tricks > 1 ? "s" : ""}` : "" }),
+        ),
+        "games",
+      ) +
+      `</div><h3>Discipline and longevity</h3><div class="lb-grid">` +
+      board(
+        "Most cards seen",
+        "🟨",
+        top((r) => r.s.y + 2 * r.s.r).map((r) =>
+          R(r, r.s.y + r.s.r, {
+            label: `${r.s.y}${r.s.r ? ` + ${r.s.r}🟥` : ""}`,
+            sub: r.s.r ? "yellow + red" : "yellows",
+          }),
+        ),
+        "",
+      ) +
+      board(
+        "Seen across the most seasons",
+        "📅",
+        top((r) => r.seasons.length).map((r) =>
+          R(r, r.seasons.length, { sub: `${r.seasons[0]} – ${r.seasons.at(-1)}` }),
+        ),
+        "seasons",
+      ) +
+      `</div><h3>Hat-tricks I've seen</h3>` +
+      (singles.length
+        ? `<div class="records">${singles
+            .map(
+              (h) =>
+                `<div class="record"><h3>${h.n >= 4 ? h.n + " goals" : "Hat-trick"}</h3><p>${plink(h.r.p.name)}<span class="meta">${h.m ? `<a href="#${h.id}">${E(h.m.date)} · ${E(h.m.home)} ${h.m.hs}–${h.m.as} ${E(h.m.away)}</a> · ${E(h.m.competition)}` : ""}</span></p></div>`,
+            )
+            .join("")}</div>`
+        : "<p>None yet.</p>")
+    );
+  }
   function records(v = "headline") {
     let wins = senior.filter((m) => m.wdl === "W"),
       losses = senior.filter((m) => m.wdl === "L"),
@@ -745,41 +922,7 @@ function start() {
           )
           .join("") +
         "</div>";
-    else if (v === "players")
-      $("recordBody").innerHTML =
-        "<h3>Appearance records</h3>" +
-        T(
-          ["Record", "Player", "Games played"],
-          [
-            ["Most watched", top, played(top)],
-            [
-              "Most games against Coventry",
-              [...DB.players].sort((a, b) => b.opp.length - a.opp.length)[0],
-              [...DB.players].sort((a, b) => b.opp.length - a.opp.length)[0].opp.length,
-            ],
-          ].map((x) => `<tr><td>${x[0]}</td><td>${E(x[1].name)}</td><td>${x[2]}</td></tr>`),
-        ) +
-        "<h3>Goal records</h3>" +
-        T(
-          ["Record", "Player", "Goals"],
-          [
-            ["Most goals witnessed", tg, tg.goals.length],
-            [
-              "Highest-scoring opposition player",
-              [...DB.players]
-                .filter((p) => p.opp.length)
-                .sort(
-                  (a, b) =>
-                    b.goals.filter((g) => g.team !== "Coventry City").length -
-                    a.goals.filter((g) => g.team !== "Coventry City").length,
-                )[0],
-              0,
-            ],
-          ].map(
-            (x) =>
-              `<tr><td>${x[0]}</td><td>${E(x[1].name)}</td><td>${x[0].includes("opposition") ? x[1].goals.filter((g) => g.team !== "Coventry City").length : x[2]}</td></tr>`,
-          ),
-        );
+    else if (v === "players") $("recordBody").innerHTML = playerRecords();
     else $("recordBody").innerHTML = moreRecords(v);
     if (v === "headline") $("recordBody").innerHTML += headlineExtra();
     onTab($("records"), "data-r", v);

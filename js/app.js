@@ -48,6 +48,131 @@ const FLAGS = {
   MEX: ["mx", "Mexico"],
   GAB: ["ga", "Gabon"],
 };
+// ---- Club badges: real badge from data/crests.json when available, otherwise a placeholder shield.
+// Add ?crests=off to the address to see placeholder shields only.
+let CRESTS = {};
+const CRESTS_ON = !/[?&]crests=off/.test(location.search);
+const CLUB_COLOURS = {
+  "Coventry City": ["#6cabdd", "#fff"],
+  "Hull City": ["#f5a12d", "#111"],
+  "Bristol City": ["#e21a23", "#fff"],
+  Millwall: ["#001e50", "#fff"],
+  Middlesbrough: ["#e11b22", "#fff"],
+  "Preston North End": ["#1b2f5b", "#fff"],
+  "Sheffield United": ["#ee2737", "#fff"],
+  "Birmingham City": ["#0000a0", "#fff"],
+  "Derby County": ["#111", "#fff"],
+  "Stoke City": ["#e03a3e", "#fff"],
+  "Blackburn Rovers": ["#009ee0", "#fff"],
+  "Cardiff City": ["#0070b5", "#fff"],
+  Portsmouth: ["#001489", "#fff"],
+  "Swansea City": ["#fff", "#111"],
+  Watford: ["#fbee23", "#111"],
+  "West Bromwich Albion": ["#122f67", "#fff"],
+  "Sheffield Wednesday": ["#3e65b0", "#fff"],
+  "Ipswich Town": ["#3a64a3", "#fff"],
+  Sunderland: ["#eb172b", "#fff"],
+  "Norwich City": ["#fff200", "#00a650"],
+  "Queens Park Rangers": ["#1d5ba4", "#fff"],
+  Southampton: ["#d71920", "#fff"],
+  "Nottingham Forest": ["#dd0000", "#fff"],
+  "Leicester City": ["#003090", "#fdbe11"],
+  "Luton Town": ["#f78f1e", "#002d62"],
+  "Oxford United": ["#ffd500", "#001e3d"],
+  "Leeds United": ["#fff", "#1d428a"],
+  Blackpool: ["#f68712", "#fff"],
+  "Huddersfield Town": ["#0e63ad", "#fff"],
+  "Milton Keynes Dons": ["#fff", "#111"],
+  Everton: ["#003399", "#fff"],
+  Liverpool: ["#c8102e", "#fff"],
+  Burnley: ["#6c1d45", "#99d6ea"],
+  "Wolverhampton Wanderers": ["#fdb913", "#111"],
+  Barnsley: ["#d71920", "#fff"],
+  "Doncaster Rovers": ["#e0001b", "#fff"],
+  "Peterborough United": ["#0057b8", "#fff"],
+  "Plymouth Argyle": ["#00523f", "#fff"],
+  "Shrewsbury Town": ["#0a3d91", "#f2a900"],
+  "Crystal Palace": ["#1b458f", "#c4122e"],
+  Fulham: ["#111", "#fff"],
+  "Tottenham Hotspur": ["#132257", "#fff"],
+  "Notts County": ["#111", "#fff"],
+  Reading: ["#004494", "#fff"],
+  "Crewe Alexandra": ["#e30613", "#fff"],
+  "Northampton Town": ["#7a263a", "#fff"],
+  "Rotherham United": ["#d71921", "#fff"],
+  "Swindon Town": ["#d71920", "#fff"],
+  "AFC Bournemouth": ["#da291c", "#111"],
+  Arsenal: ["#ef0107", "#fff"],
+  "Brighton & Hove Albion": ["#0057b8", "#fff"],
+  "Manchester United": ["#da291c", "#fbe122"],
+  "Newcastle United": ["#241f20", "#fff"],
+  "Charlton Athletic": ["#d4021d", "#fff"],
+  Wrexham: ["#d71920", "#fff"],
+  "Burton Albion": ["#fde100", "#111"],
+  Stevenage: ["#e2001a", "#fff"],
+  "Colchester United": ["#0050a0", "#fff"],
+  "Crawley Town": ["#d71920", "#fff"],
+  "Port Vale": ["#fff", "#111"],
+  Walsall: ["#e0001b", "#fff"],
+  "Aston Villa": ["#670e36", "#95bfe5"],
+  Brentford: ["#e30613", "#fff"],
+  Chelsea: ["#034694", "#fff"],
+  "Manchester City": ["#6cabdd", "#1c2c5b"],
+  "Bolton Wanderers": ["#fff", "#263c7e"],
+  "AFC Wimbledon": ["#00308f", "#fdda24"],
+  "Bradford City": ["#7a1e3d", "#fdb913"],
+  "Leyton Orient": ["#d71920", "#fff"],
+  "Wigan Athletic": ["#1d59af", "#fff"],
+  "Bristol Rovers": ["#1e3f95", "#fff"],
+  Chesterfield: ["#1d59af", "#fff"],
+  "Exeter City": ["#d71920", "#fff"],
+  "Fleetwood Town": ["#e30613", "#fff"],
+  Gillingham: ["#1f3e8c", "#fff"],
+  "Oldham Athletic": ["#004c97", "#fff"],
+  "Salford City": ["#e30613", "#fff"],
+  "Tranmere Rovers": ["#fff", "#004c97"],
+  "Lincoln City": ["#e0001b", "#fff"],
+  "West Ham United": ["#7a263a", "#1bb1e7"],
+  Bromley: ["#111", "#fff"],
+  "Cambridge United": ["#f6a800", "#111"],
+  "Mansfield Town": ["#ffc20e", "#003d7c"],
+  "Stockport County": ["#0a3d91", "#fff"],
+  "Wycombe Wanderers": ["#0a1f5c", "#7fb2e5"],
+  "Accrington Stanley": ["#e30613", "#fff"],
+  Barnet: ["#f6a800", "#111"],
+  "Cheltenham Town": ["#d71920", "#fff"],
+  "Grimsby Town": ["#111", "#fff"],
+  "Newport County": ["#f6a800", "#111"],
+  Rochdale: ["#1d59af", "#fff"],
+  "York City": ["#d71920", "#fff"],
+};
+function crestBase(team) {
+  return String(team)
+    .replace(/\s+(U\d\d|CC|II|Reserves)$/i, "")
+    .replace(/^Jong\s+/, "");
+}
+function shieldSvg(team) {
+  let base = crestBase(team),
+    ini =
+      base
+        .replace(/\b(FC|AFC|CF|SC|FK|NK|JK|CS|SL|RCD|SV|KSK|TSG|POT|IF)\b|\d+\.?/g, "")
+        .replace(/&/g, " ")
+        .trim()
+        .split(/\s+/)
+        .filter((w) => w && !/^(of|de|the)$/i.test(w))
+        .map((w) => w[0])
+        .join("")
+        .slice(0, 3)
+        .toUpperCase() || base.slice(0, 2).toUpperCase(),
+    h = [...base].reduce((x, c) => (x * 31 + c.charCodeAt(0)) % 360, 11),
+    [bg, fg] = CLUB_COLOURS[base] || [`hsl(${h},45%,38%)`, "#fff"],
+    edge = bg === "#fff" ? fg : fg === "#fff" ? "rgba(255,255,255,.55)" : fg;
+  return `<svg viewBox="0 0 40 46" aria-hidden="true"><path d="M20 2 37 7v14c0 11-7 19-17 23C10 40 3 32 3 21V7z" fill="${bg}" stroke="${edge}" stroke-width="2.4"/><path d="M20 2 37 7v4H3V7z" fill="${fg}" opacity=".28"/><text x="20" y="${ini.length > 2 ? 28 : 29}" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="${ini.length > 2 ? 11 : 13}" fill="${fg}">${E(ini)}</text></svg>`;
+}
+function crest(team, cls = "") {
+  let url = CRESTS_ON && CRESTS[team];
+  return `<span class="cbadge ${cls}" title="${E(team)}">${shieldSvg(team)}${url ? `<img src="${E(url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">` : ""}</span>`;
+}
 function flag(code) {
   let k = String(code || "").toUpperCase();
   if (!k) return "";
@@ -219,7 +344,7 @@ function start() {
                 ? '<span class="tag home">Home</span>'
                 : "",
         teams = f.home
-          ? `<b>${E(f.home)}</b><span class="score">v</span><b>${E(f.away)}</b>`
+          ? `<b class="nteam">${crest(f.home)}${E(f.home)}</b><span class="score">v</span><b class="nteam">${crest(f.away)}${E(f.away)}</b>`
           : `<b>${E(f.note || "Opponent to be confirmed")}</b><span></span><b></b>`;
       return `<details class="next-d"><summary class="next"><span><b>${E(day)}</b>${f.ko ? " · " + E(f.ko) : ""}<br><span class="sub">${E(f.competition || "")}</span></span>${teams}<span class="sub">${tag}${E(venue)}${venue && !seen ? ' <span class="tag new">New ground</span>' : ""}</span></summary><div class="detail">${oppHistory(f, venue)}</div></details>`;
     });
@@ -488,7 +613,7 @@ function start() {
     $("tt").innerHTML = a
       .map(
         (t) =>
-          `<details class="tile ${t.team === "Coventry City" ? "me" : t.h2h ? "done" : ""}" data-team="${E(t.team)}"><summary><div class="tile-name">${t.cc ? flag(t.cc) : ""}${E(t.team)}</div><div class="sub">${E(t.league)} · seen ${t.apps} time${t.apps === 1 ? "" : "s"} · last ${E(t.last.split("-").reverse().join("/"))}</div>${t.h2h ? `<div class="sub" style="margin-top:5px"><b>v Coventry:</b> P${t.h2h} W${t.w} D${t.d} L${t.l} · ${t.gf}–${t.ga}</div>${wdlBar(t)}` : t.team === "Coventry City" ? '<div class="pills"><span class="pill ok">My club</span></div>' : ""}</summary><div class="detail"></div></details>`,
+          `<details class="tile ${t.team === "Coventry City" ? "me" : t.h2h ? "done" : ""}" data-team="${E(t.team)}"><summary><div class="tile-name">${crest(t.team)}${E(t.team)}${t.cc ? flag(t.cc) : ""}</div><div class="sub">${E(t.league)} · seen ${t.apps} time${t.apps === 1 ? "" : "s"} · last ${E(t.last.split("-").reverse().join("/"))}</div>${t.h2h ? `<div class="sub" style="margin-top:5px"><b>v Coventry:</b> P${t.h2h} W${t.w} D${t.d} L${t.l} · ${t.gf}–${t.ga}</div>${wdlBar(t)}` : t.team === "Coventry City" ? '<div class="pills"><span class="pill ok">My club</span></div>' : ""}</summary><div class="detail"></div></details>`,
       )
       .join("");
   }
@@ -589,7 +714,7 @@ function start() {
           badge = x.visited
             ? `<span class="tag">Been before · ${x.seenHere.length} visit${x.seenHere.length === 1 ? "" : "s"}</span>`
             : '<span class="tag new">★ New ground</span>';
-        return `<details class="fx${x.visited ? "" : " fx-new"}"><summary>${dateBlock(x.d)}<div class="fx-main"><div class="fx-opp">${E(x.opp)} <span class="sub">v Coventry City</span></div><div>${E(x.ground)}${x.g.city ? `<span class="sub"> · ${E(x.g.city)}</span>` : ""}</div><div class="sub">${E(info || "Away")}${x.g.capacity ? ` · capacity ${Number(x.g.capacity).toLocaleString()}` : ""}${x.miles ? ` · ≈${Number(x.miles).toLocaleString()} miles round trip` : ""}</div></div><div class="fx-side"><div class="fx-count">${when(x.days)}</div>${badge}</div></summary><div class="detail">${oppHistory({ home: x.opp, away: "Coventry City" }, x.ground)}</div></details>`;
+        return `<details class="fx${x.visited ? "" : " fx-new"}"><summary>${dateBlock(x.d)}<div class="fx-main"><div class="fx-opp">${crest(x.opp, "lg")}${E(x.opp)} <span class="sub">v Coventry City</span></div><div>${E(x.ground)}${x.g.city ? `<span class="sub"> · ${E(x.g.city)}</span>` : ""}</div><div class="sub">${E(info || "Away")}${x.g.capacity ? ` · capacity ${Number(x.g.capacity).toLocaleString()}` : ""}${x.miles ? ` · ≈${Number(x.miles).toLocaleString()} miles round trip` : ""}</div></div><div class="fx-side"><div class="fx-count">${when(x.days)}</div>${badge}</div></summary><div class="detail">${oppHistory({ home: x.opp, away: "Coventry City" }, x.ground)}</div></details>`;
       };
     return (
       `<div class="cards fx-sum"><div class="card"><div class="big">${next.length}</div>Away games to come</div><div class="card"><div class="big">${newG.length}</div>New grounds among them</div><div class="card"><div class="big">${done}→${done + newG.length}</div>Grounds (of 92) if I go to all</div><div class="card"><div class="big">${next[0] ? E(when(next[0].days)) : "–"}</div>${next[0] ? "Next: " + E(next[0].opp) : "No games listed"}</div></div>` +
@@ -636,7 +761,7 @@ function start() {
             let me = c.club === "Coventry City",
               all = me || (c.h && c.a && c.g),
               g = DB.grounds.find((g) => g.club === c.club) || {};
-            return `<details class="tile ${all ? "done" : "todo"}${me ? " me" : ""}"><summary><div class="tile-name">${E(c.club)}</div><div class="sub">${E(g.stadium || "")}</div><div class="pills">${me ? '<span class="pill ok">My club</span>' : pill(c.h, "Home", "Seen them at Coventry") + pill(c.a, "Away", "Seen Coventry away at theirs") + pill(c.g, "Ground", "Been to their ground")}</div></summary><div class="detail">${me ? `<p>${DB.matches.filter((m) => m.cov).length} Coventry games seen in all.</p>` : oppHistory({ home: c.club, away: "Coventry City" }, g.stadium)}</div></details>`;
+            return `<details class="tile ${all ? "done" : "todo"}${me ? " me" : ""}"><summary><div class="tile-name">${crest(c.club)}${E(c.club)}</div><div class="sub">${E(g.stadium || "")}</div><div class="pills">${me ? '<span class="pill ok">My club</span>' : pill(c.h, "Home", "Seen them at Coventry") + pill(c.a, "Away", "Seen Coventry away at theirs") + pill(c.g, "Ground", "Been to their ground")}</div></summary><div class="detail">${me ? `<p>${DB.matches.filter((m) => m.cov).length} Coventry games seen in all.</p>` : oppHistory({ home: c.club, away: "Coventry City" }, g.stadium)}</div></details>`;
           })
           .join("")}</div></section>`;
       }).join("") +
@@ -1223,6 +1348,7 @@ function start() {
   }
   // ---- Records > Teams: podium leaderboards
   function badge(team) {
+    return crest(team, "tb");
     let t = TEAMS.find((x) => x.team === team);
     if (t?.cc && t.cc !== "ENG") return `<span class="tbadge">${flag(t.cc)}</span>`;
     let ini =
@@ -2595,10 +2721,23 @@ Promise.all([
   fetch("data/fixtures.json", { cache: "no-cache" })
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null),
+  fetch("data/crests.json", { cache: "no-cache" })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null),
 ])
-  .then(([d, f]) => {
+  .then(([d, f, c]) => {
     DB = d;
     if (f) FIXTURES = f;
+    if (c?.teams) CRESTS = c.teams;
+    if (CRESTS_ON && CRESTS["Coventry City"]) {
+      let hc = document.querySelector("header svg.crest"),
+        img = new Image();
+      img.className = "crest";
+      img.alt = "Coventry City";
+      img.referrerPolicy = "no-referrer";
+      img.onload = () => hc && hc.replaceWith(img);
+      img.src = CRESTS["Coventry City"];
+    }
     start();
   })
   .catch((err) => {

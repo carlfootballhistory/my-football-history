@@ -256,7 +256,7 @@ function start() {
     .join("");
   $("main").innerHTML =
     tabs.map((x) => `<section id="${x[0]}" class="${x[0] === "home" ? "" : "hide"}"></section>`).join("") +
-    `<section id="player" class="hide"></section>`;
+    `<section id="player" class="hide"></section><section id="match" class="hide"></section>`;
   function tab(x) {
     $("nav")
       .querySelectorAll("button")
@@ -2805,24 +2805,90 @@ function start() {
       return;
     }
     let a = e.target.closest('a[href^="#MATCH-"]');
-    if (a && openMatch(a.getAttribute("href").slice(1))) e.preventDefault();
+    if (a && openMatch(a.getAttribute("href").slice(1))) return e.preventDefault();
+    // Clicking a match card opens its own page instead of expanding in the list
+    let sm = e.target.closest("details.match > summary");
+    if (sm && !e.target.closest("[data-teamlink]") && openMatch(sm.parentNode.id)) e.preventDefault();
   });
-  // Open any match by its ID, wherever it lives (its season, Youth or Other Games),
-  // so match links from teams, players and records always land on the right card.
+  // ---- Match page: every game gets its own page, opened from any match card or link
+  const ALLM = [...DB.matches].sort((a, b) => a.iso.localeCompare(b.iso) || a.id.localeCompare(b.id));
+  let backTo = { tab: "home", y: 0 };
   function openMatch(id) {
-    let m = DB.matches.find((x) => x.id === id);
+    let m = MID[id];
     if (!m) return false;
-    let sec =
-      m.category === "Coventry City game" ? "seasons" : m.category === "Coventry Youth" ? "youth" : "other";
-    if (sec === "seasons") season(m.season);
-    tab(sec);
-    let d = $(sec).querySelector(`[id="${id}"]`);
-    if (!d) return false;
-    d.open = true;
+    let cur = document.querySelector("main>section:not(.hide)")?.id;
+    if (cur && cur !== "match") backTo = { tab: cur, y: window.scrollY };
+    matchPage(m);
     history.replaceState(null, "", "#" + id);
-    setTimeout(() => d.scrollIntoView({ behavior: "smooth", block: "center" }), 20);
     return true;
   }
+  function matchPage(m) {
+    let i = ALLM.indexOf(m),
+      prev = ALLM[i - 1],
+      next = ALLM[i + 1],
+      evs = [...(m.events || [])]
+        .filter((x) => x.min !== "" || x.icon === "⚽")
+        .sort((a, b) => mk(a.min) - mk(b.min)),
+      atGround = ALLM.filter((x) => x.stadium === m.stadium),
+      nGround = atGround.indexOf(m) + 1,
+      h2h = ALLM.filter(
+        (x) =>
+          x !== m && ((x.home === m.home && x.away === m.away) || (x.home === m.away && x.away === m.home)),
+      ).reverse(),
+      hw = 0,
+      dr = 0,
+      aw = 0,
+      tone = m.cov ? m.wdl : "N",
+      fact = (l, v) => (v || v === 0 ? `<div><span>${l}</span><b>${v}</b></div>` : ""),
+      scorers = (t) =>
+        evs
+          .filter((x) => x.icon === "⚽" && x.team === t)
+          .map((x) => `${E(x.player)}${x.pen ? " (pen)" : ""}${x.og ? " (og)" : ""} ${E(x.min)}′`)
+          .join(", "),
+      nav = (x, dir) =>
+        x
+          ? `<a class="mp-nav ${dir}" href="#${x.id}"><span class="sub">${dir === "prev" ? "← Previous game I saw" : "Next game I saw →"}</span><b>${E(x.home)} ${x.hs}–${x.as} ${E(x.away)}</b><span class="sub">${E(nice(x.iso))}</span></a>`
+          : "<span></span>",
+      mrow = (x) =>
+        `<a class="pm-row ${x.cov ? x.wdl : ""}" href="#${x.id}"><span class="pm-date">${E(nice(x.iso))}<span class="sub">${E(x.competition)}</span></span><span class="pm-t mh">${E(x.home)}${crest(x.home)}</span><span class="pm-score">${x.hs}–${x.as}</span><span class="pm-t">${crest(x.away)}${E(x.away)}</span><span class="pm-role"><span class="sub">${E(x.stadium)}</span>${x.cov ? `<span class="chip ${x.wdl}">${x.wdl}</span>` : ""}</span></a>`;
+    [m, ...h2h].forEach((x) => {
+      let hs = x.home === m.home ? +x.hs : +x.as,
+        as = x.home === m.home ? +x.as : +x.hs;
+      hs > as ? hw++ : hs < as ? aw++ : dr++;
+    });
+    tab("match");
+    $("match").innerHTML =
+      `<button class="pp-back" data-mback="1">← Back</button>` +
+      `<div class="mp-hero t-${tone}"><div class="mp-meta">${E(m.competition)}${m.round ? " · " + E(m.round) : ""}</div><div class="mp-board"><div class="mp-team">${crest(m.home, "xl")}<b>${teamLink(m.home)}</b><span class="mp-sc">${scorers(m.home)}</span></div><div class="mp-score">${m.hs}<span>–</span>${m.as}${m.shootout ? `<div class="mp-pens">${E(m.shootout)}</div>` : ""}${m.cov ? `<div class="mp-res">${{ W: "Coventry won", D: "Draw", L: "Coventry lost" }[m.wdl] || ""}</div>` : ""}</div><div class="mp-team">${crest(m.away, "xl")}<b>${teamLink(m.away)}</b><span class="mp-sc">${scorers(m.away)}</span></div></div><div class="mp-meta">${E(nice(m.iso))}${m.kickoff ? " · " + E(m.kickoff) : ""} · ${E(m.stadium)}, ${E(m.location)}</div></div>` +
+      `<div class="mp-facts">${fact("Attendance", +m.attendance ? Number(m.attendance).toLocaleString() : "")}${fact("Referee", E(m.referee || ""))}${fact("My game number", `${i + 1} of ${ALLM.length}`)}${fact("Visit to this ground", nGround === 1 ? "First ever ⭐" : `${nGround}${["th", "st", "nd", "rd"][(nGround % 100 > 10 && nGround % 100 < 14) || nGround % 10 > 3 ? 0 : nGround % 10]}`)}${fact("Round trip", +m.miles ? `${Number(m.miles).toLocaleString()} miles` : "")}</div>` +
+      `<div class="mp-cols"><div><h3 class="sec">Match timeline</h3><div class="mp-tl">${
+        evs
+          .map((x) => {
+            let home = x.team === m.home;
+            return `<div class="tl ${home ? "h" : "a"}"><div class="tl-side">${home ? `<span>${x.player ? plink(x.player) : ""}${x.pen ? " (pen)" : ""}${x.og ? " (og)" : ""}</span><span class="tl-i">${x.icon}</span>` : ""}</div><div class="tl-min">${E(x.min) || "–"}′</div><div class="tl-side">${home ? "" : `<span class="tl-i">${x.icon}</span><span>${x.player ? plink(x.player) : ""}${x.pen ? " (pen)" : ""}${x.og ? " (og)" : ""}</span>`}</div></div>`;
+          })
+          .join("") || '<p class="sub">No goals or cards recorded.</p>'
+      }</div></div><div><h3 class="sec">Seen these two ${h2h.length + 1} time${h2h.length ? "s" : ""}</h3><div class="mp-h2h"><div><b>${hw}</b><span>${E(m.home)} wins</span></div><div><b>${dr}</b><span>Draws</span></div><div><b>${aw}</b><span>${E(m.away)} wins</span></div></div>${h2h.length ? `<div class="pm-list">${h2h.slice(0, 8).map(mrow).join("")}</div>${h2h.length > 8 ? `<p class="sub">and ${h2h.length - 8} more</p>` : ""}` : '<p class="sub">The only time you\'ve seen these two play each other.</p>'}</div></div>` +
+      `<h3 class="sec">Lineups</h3><div class="lineups">${lu(m, m.home, m.hp || [])}${lu(m, m.away, m.ap || [])}</div>` +
+      `<div class="mp-navs">${nav(prev, "prev")}${nav(next, "next")}</div>`;
+    window.scrollTo(0, 0);
+  }
+  $("match").onclick = (e) => {
+    let t = e.target.closest("[data-teamlink]");
+    if (t) {
+      tab("teams");
+      $("tq").value = t.dataset.teamlink;
+      teams();
+      let d = $("tt").querySelector(".tile");
+      if (d) d.open = true;
+      return window.scrollTo(0, 0);
+    }
+    if (e.target.closest("[data-mback]")) {
+      tab(backTo.tab);
+      history.replaceState(null, "", location.pathname);
+      setTimeout(() => window.scrollTo(0, backTo.y), 10);
+    }
+  };
   if (location.hash.startsWith("#MATCH-")) openMatch(location.hash.slice(1));
 }
 $("main").innerHTML = "<p>Loading match data…</p>";

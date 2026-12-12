@@ -1,0 +1,413 @@
+{
+ "_about": "Penalty shootouts, kick by kick in the order taken. Hand-kept: add an entry when a game I attend goes to penalties. Keyed by match id. note = how a kick was missed, or a caveat.",
+ "shootouts": {
+  "MATCH-000300": {
+   "sources": [
+    "Sky Blue Archive (skybluearchive.com) match page",
+    "Coventry Observer report"
+   ],
+   "kicks": [
+    {
+     "team": "Sheffield Wednesday",
+     "player": "Josh Windass",
+     "scored": true
+    },
+    {
+     "team": "Coventry City",
+     "player": "Victor Torp",
+     "scored": true
+    },
+    {
+     "team": "Sheffield Wednesday",
+     "player": "Barry Bannan",
+     "scored": true
+    },
+    {
+     "team": "Coventry City",
+     "player": "Jake Bidwell",
+     "scored": false,
+     "note": "Saved by Pierce Charles"
+    },
+    {
+     "team": "Sheffield Wednesday",
+     "player": "Jamal Lowe",
+     "scored": false,
+     "note": "Over the bar"
+    },
+    {
+     "team": "Coventry City",
+     "player": "Josh Eccles",
+     "scored": true
+    },
+    {
+     "team": "Sheffield Wednesday",
+     "player": "Shea Charles",
+     "scored": true
+    },
+    {
+     "team": "Coventry City",
+     "player": "Jack Rudoni",
+     "scored": true
+    },
+    {
+     "team": "Sheffield Wednesday",
+     "player": "Olaf Kobacki",
+     "scored": false,
+     "note": "Saved by Oliver Dovin"
+    },
+    {
+     "team": "Coventry City",
+     "player": "Norman Bassette",
+     "scored": true,
+     "note": "Winning kick"
+    }
+   ]
+  },
+  "MATCH-000264": {
+   "sources": [
+    "Sky Blue Archive (skybluearchive.com) match page",
+    "The FA match report"
+   ],
+   "kicks": [
+    {
+     "team": "Manchester United",
+     "player": "Casemiro",
+     "scored": false,
+     "note": "Saved by Bradley Collins"
+    },
+    {
+     "team": "Coventry City",
+     "player": "Haji Wright",
+     "scored": true
+    },
+    {
+     "team": "Manchester United",
+     "player": "Diogo Dalot",
+     "scored": true
+    },
+    {
+     "team": "Coventry City",
+     "player": "Victor Torp",
+     "scored": true
+    },
+    {
+     "team": "Manchester United",
+     "player": "Christian Eriksen",
+     "scored": true
+    },
+    {
+     "team": "Coventry City",
+     "player": "Callum O'Hare",
+     "scored": false,
+     "note": "Saved by André Onana"
+    },
+    {
+     "team": "Manchester United",
+     "player": "Bruno Fernandes",
+     "scored": true
+    },
+    {
+     "team": "Coventry City",
+     "player": "Ben Sheaf",
+     "scored": false,
+     "note": "Over the bar"
+    },
+    {
+     "team": "Manchester United",
+     "player": "Rasmus Højlund",
+     "scored": true,
+     "note": "Winning kick"
+    }
+   ]
+  },
+  "MATCH-000216": {
+   "sources": [
+    "Sky Blue Archive (skybluearchive.com) match page",
+    "Wikipedia: 2023 EFL Championship play-off final"
+   ],
+   "kicks": [
+    {
+     "team": "Luton Town",
+     "player": "Carlton Morris",
+     "scored": true
+    },
+    {
+     "team": "Coventry City",
+     "player": "Matt Godden",
+     "scored": true
+    },
+    {
+     "team": "Luton Town",
+     "player": "Joe Taylor",
+     "scored": true
+    },
+    {
+     "team": "Coventry City",
+     "player": "Viktor Gyökeres",
+     "scored": true
+    },
+    {
+     "team": "Luton Town",
+     "player": "Marvelous Nakamba",
+     "scored": true
+    },
+    {
+     "team": "Coventry City",
+     "player": "Ben Sheaf",
+     "scored": true
+    },
+    {
+     "team": "Luton Town",
+     "player": "Jordan Clark",
+     "scored": true
+    },
+    {
+     "team": "Coventry City",
+     "player": "Josh Eccles",
+     "scored": true
+    },
+    {
+     "team": "Luton Town",
+     "player": "Luke Berry",
+     "scored": true
+    },
+    {
+     "team": "Coventry City",
+     "player": "Liam Kelly",
+     "scored": true
+    },
+    {
+     "team": "Luton Town",
+     "player": "Dan Potts",
+     "scored": true
+    },
+    {
+     "team": "Coventry City",
+     "player": "Fankaty Dabo",
+     "scored": false,
+     "note": "Over the bar"
+    }
+   ]
+  },
+  "MATCH-000212": {
+   "sources": [
+    "Birmingham FA match report",
+    "Coventry Observer report"
+   ],
+   "kicks": [
+    {
+     "team": "Coventry City U21",
+     "player": "Harrison Nee",
+     "scored": true
+    },
+    {
+     "team": "Stourbridge",
+     "player": "Tyler Little",
+     "scored": true
+    },
+    {
+     "team": "Coventry City U21",
+     "player": "Marco Rus",
+     "scored": false,
+     "note": "Hit the post"
+    },
+    {
+     "team": "Stourbridge",
+     "player": "Callum Rowe",
+     "scored": true,
+     "note": "In off the post"
+    },
+    {
+     "team": "Coventry City U21",
+     "player": "George Burroughs",
+     "scored": false,
+     "note": "Saved by Jonathan Flatt"
+    },
+    {
+     "team": "Stourbridge",
+     "player": "Alex Prosser",
+     "scored": true
+    },
+    {
+     "team": "Coventry City U21",
+     "player": "Josh Reid",
+     "scored": true
+    },
+    {
+     "team": "Stourbridge",
+     "player": "Demico Burton",
+     "scored": true,
+     "note": "Winning kick. The Birmingham FA names Burton; the Coventry Observer names Joel Kettle"
+    }
+   ]
+  },
+  "MATCH-000079": {
+   "sources": [
+    "Sky Blue Archive (skybluearchive.com) match page",
+    "Yorkshire Post report"
+   ],
+   "kicks": [
+    {
+     "team": "Coventry City",
+     "player": "Gary McSheffrey",
+     "scored": true
+    },
+    {
+     "team": "Sheffield United",
+     "player": "Joe Ironside",
+     "scored": true
+    },
+    {
+     "team": "Coventry City",
+     "player": "David McGoldrick",
+     "scored": true
+    },
+    {
+     "team": "Sheffield United",
+     "player": "Harry Maguire",
+     "scored": false,
+     "note": "Saved by Joe Murphy"
+    },
+    {
+     "team": "Coventry City",
+     "player": "Carl Baker",
+     "scored": true
+    },
+    {
+     "team": "Sheffield United",
+     "player": "Ryan Flynn",
+     "scored": false,
+     "note": "Over the bar"
+    },
+    {
+     "team": "Coventry City",
+     "player": "John Fleck",
+     "scored": true,
+     "note": "Winning kick"
+    }
+   ]
+  },
+  "MATCH-000068": {
+   "sources": [
+    "Sky Blue Archive (skybluearchive.com) match page",
+    "Vital Football report"
+   ],
+   "kicks": [
+    {
+     "team": "Coventry City",
+     "player": "Gary McSheffrey",
+     "scored": true
+    },
+    {
+     "team": "Burton Albion",
+     "player": "Cleveland Taylor",
+     "scored": true
+    },
+    {
+     "team": "Coventry City",
+     "player": "Carl Baker",
+     "scored": true
+    },
+    {
+     "team": "Burton Albion",
+     "player": "Chris Palmer",
+     "scored": true
+    },
+    {
+     "team": "Coventry City",
+     "player": "David McGoldrick",
+     "scored": true
+    },
+    {
+     "team": "Burton Albion",
+     "player": "Damien McCrory",
+     "scored": true
+    },
+    {
+     "team": "Coventry City",
+     "player": "Kevin Kilbane",
+     "scored": true
+    },
+    {
+     "team": "Burton Albion",
+     "player": "Aaron Webster",
+     "scored": true
+    },
+    {
+     "team": "Coventry City",
+     "player": "Stephen Elliott",
+     "scored": true
+    },
+    {
+     "team": "Burton Albion",
+     "player": "Justin Richards",
+     "scored": true
+    },
+    {
+     "team": "Coventry City",
+     "player": "Billy Daniels",
+     "scored": true
+    },
+    {
+     "team": "Burton Albion",
+     "player": "Lee Bell",
+     "scored": true
+    },
+    {
+     "team": "Coventry City",
+     "player": "Reece Brown",
+     "scored": true
+    },
+    {
+     "team": "Burton Albion",
+     "player": "Adi Yussuf",
+     "scored": true
+    },
+    {
+     "team": "Coventry City",
+     "player": "Chris Hussey",
+     "scored": true
+    },
+    {
+     "team": "Burton Albion",
+     "player": "Jack Dyer",
+     "scored": true
+    },
+    {
+     "team": "Coventry City",
+     "player": "Cyrus Christie",
+     "scored": true
+    },
+    {
+     "team": "Burton Albion",
+     "player": "Andy Corbett",
+     "scored": true
+    },
+    {
+     "team": "Coventry City",
+     "player": "Richard Wood",
+     "scored": false,
+     "note": "Saved by Dean Lyness"
+    },
+    {
+     "team": "Burton Albion",
+     "player": "Marcus Holness",
+     "scored": false,
+     "note": "Saved by Joe Murphy"
+    },
+    {
+     "team": "Coventry City",
+     "player": "Joe Murphy",
+     "scored": true,
+     "note": "Keeper v keeper"
+    },
+    {
+     "team": "Burton Albion",
+     "player": "Dean Lyness",
+     "scored": false,
+     "note": "Saved by Joe Murphy"
+    }
+   ]
+  }
+ }
+}

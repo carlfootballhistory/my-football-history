@@ -2840,11 +2840,18 @@ function start() {
       aw = 0,
       tone = m.cov ? m.wdl : "N",
       fact = (l, v) => (v || v === 0 ? `<div><span>${l}</span><b>${v}</b></div>` : ""),
-      scorers = (t) =>
+      scorers = (t) => {
+        let g = {};
         evs
           .filter((x) => x.icon === "⚽" && x.team === t)
-          .map((x) => `${E(x.player)}${x.pen ? " (pen)" : ""}${x.og ? " (og)" : ""} ${E(x.min)}′`)
-          .join(", "),
+          .forEach((x) => {
+            let k = x.player + (x.og ? " (og)" : "");
+            (g[k] ||= []).push(`${E(x.min)}′${x.pen ? " (pen)" : ""}`);
+          });
+        return Object.entries(g)
+          .map(([n, mins]) => `<span>⚽ ${E(n)} ${mins.join(", ")}</span>`)
+          .join("");
+      },
       nav = (x, dir) =>
         x
           ? `<a class="mp-nav ${dir}" href="#${x.id}"><span class="sub">${dir === "prev" ? "← Previous game I saw" : "Next game I saw →"}</span><b>${E(x.home)} ${x.hs}–${x.as} ${E(x.away)}</b><span class="sub">${E(nice(x.iso))}</span></a>`

@@ -51,6 +51,8 @@ const FLAGS = {
 // ---- Club badges: real badge from data/crests.json when available, otherwise a placeholder shield.
 // Add ?crests=off to the address to see placeholder shields only.
 let CRESTS = {};
+// data/shootouts.json: penalty shootouts kick by kick (hand-kept, optional)
+let SHOOTOUTS = {};
 const CRESTS_ON = !/[?&]crests=off/.test(location.search);
 const CLUB_COLOURS = {
   "Coventry City": ["#6cabdd", "#fff"],
@@ -169,6 +171,13 @@ function shieldSvg(team) {
     edge = bg === "#fff" ? fg : fg === "#fff" ? "rgba(255,255,255,.55)" : fg;
   return `<svg viewBox="0 0 40 46" aria-hidden="true"><path d="M20 2 37 7v14c0 11-7 19-17 23C10 40 3 32 3 21V7z" fill="${bg}" stroke="${edge}" stroke-width="2.4"/><path d="M20 2 37 7v4H3V7z" fill="${fg}" opacity=".28"/><text x="20" y="${ini.length > 2 ? 28 : 29}" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="${ini.length > 2 ? 11 : 13}" fill="${fg}">${E(ini)}</text></svg>`;
 }
+// Play-off games keep their league as the competition, so name the play-off round as well
+// ("Championship Play-Off Final", "League Two Play-Off Semi-Final, 1st leg").
+function compLabel(m) {
+  let r = m.round || "";
+  if (!/^Play-Off/i.test(r)) return m.competition || "";
+  return `${m.competition} ${r.replace(/\s*—\s*(First|Second) Leg/i, (_, w) => `, ${w === "First" ? "1st" : "2nd"} leg`)}`;
+}
 function crest(team, cls = "") {
   let url = CRESTS_ON && CRESTS[team];
   return `<span class="cbadge ${cls}" title="${E(team)}">${shieldSvg(team)}${url ? `<img src="${E(url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">` : ""}</span>`;
@@ -233,7 +242,7 @@ function start() {
     return `<div class="teamline"><h3>${crest(t)}${E(t)}</h3><h4>Starting XI</h4>${s.map((x) => `<div class="player"><span>${pLink(x)}</span><span>${x.off ? "🔽 " + E(x.off) + "′" : x.kind === "cov" ? E(x.minutes) + " min" : "90 min"}</span></div>`).join("") || "<p>Lineup not recorded.</p>"}<h4>Substitutes</h4>${[...u, ...n].map((x) => `<div class="player"><span>${pLink(x)}</span><span>${String(x.role).includes("Used") ? "🔼 " + E(x.on || Math.max(0, 90 - (+x.minutes || 0))) + "′" : "Unused"}</span></div>`).join("") || "<p>No bench recorded.</p>"}</div>`;
   }
   function card(m) {
-    return `<details class="match ${m.wdl}" id="${m.id}"><summary><span><b>${E(m.date)}</b><br><span class="sub">${E(m.competition)}</span></span><b class="mt mh">${E(m.home)}${crest(m.home)}</b><span class="score">${m.hs}–${m.as}</span><b class="mt">${crest(m.away)}${E(m.away)}</b></summary><div class="detail"><div class="events">${ev(m, m.home)}${ev(m, m.away)}</div><h3 style="margin-top:14px">Lineups</h3><div class="lineups">${lu(m, m.home, m.hp)}${lu(m, m.away, m.ap)}</div><table class="facts"><tr><th>Home team</th><td>${E(m.home)}</td></tr><tr><th>Away team</th><td>${E(m.away)}</td></tr><tr><th>Competition</th><td>${E(m.competition)}</td></tr><tr><th>Round / Stage</th><td>${E(m.round)}</td></tr><tr><th>Ground</th><td>${E(m.stadium)}</td></tr><tr><th>Location</th><td>${E(m.location)}</td></tr><tr><th>Attendance</th><td>${Number(m.attendance).toLocaleString()}</td></tr><tr><th>Referee</th><td>${E(m.referee) || "—"}</td></tr><tr><th>Kick-off</th><td>${E(m.kickoff)}</td></tr><tr><th>Match ID</th><td>${m.id}</td></tr></table></div></details>`;
+    return `<details class="match ${m.wdl}" id="${m.id}"><summary><span><b>${E(m.date)}</b><br><span class="sub">${E(compLabel(m))}</span></span><b class="mt mh">${E(m.home)}${crest(m.home)}</b><span class="score">${m.hs}–${m.as}</span><b class="mt">${crest(m.away)}${E(m.away)}</b></summary><div class="detail"><div class="events">${ev(m, m.home)}${ev(m, m.away)}</div><h3 style="margin-top:14px">Lineups</h3><div class="lineups">${lu(m, m.home, m.hp)}${lu(m, m.away, m.ap)}</div><table class="facts"><tr><th>Home team</th><td>${E(m.home)}</td></tr><tr><th>Away team</th><td>${E(m.away)}</td></tr><tr><th>Competition</th><td>${E(compLabel(m))}</td></tr><tr><th>Round / Stage</th><td>${E(m.round)}</td></tr><tr><th>Ground</th><td>${E(m.stadium)}</td></tr><tr><th>Location</th><td>${E(m.location)}</td></tr><tr><th>Attendance</th><td>${Number(m.attendance).toLocaleString()}</td></tr><tr><th>Referee</th><td>${E(m.referee) || "—"}</td></tr><tr><th>Kick-off</th><td>${E(m.kickoff)}</td></tr><tr><th>Match ID</th><td>${m.id}</td></tr></table></div></details>`;
   }
   const tabs = [
     ["home", "Overview"],
@@ -272,7 +281,7 @@ function start() {
   function oppHistory(f, venue) {
     if (!f.home) return "<p>Opponent not known yet.</p>";
     let link = (m) =>
-        `<a href="#${m.id}">${E(m.date)} · ${E(m.home)} ${m.hs}–${m.as} ${E(m.away)}</a> <span class="sub">${E(m.competition)}</span>`,
+        `<a href="#${m.id}">${E(m.date)} · ${E(m.home)} ${m.hs}–${m.as} ${E(m.away)}</a> <span class="sub">${E(compLabel(m))}</span>`,
       cov = f.home === "Coventry City" || f.away === "Coventry City",
       opp = f.home === "Coventry City" ? f.away : f.home,
       rows = (ms) => ms.map((m) => `<p class="hist ${m.wdl || ""}">${link(m)}</p>`).join(""),
@@ -736,7 +745,7 @@ function start() {
           l = cov.filter((m) => m.wdl === "L").length,
           yrs = ms.length ? [ms[0].iso.slice(0, 4), ms.at(-1).iso.slice(0, 4)] : [],
           span = yrs.length ? (yrs[0] === yrs[1] ? yrs[0] : yrs.join("–")) : "";
-        return `<div class="hg"><div class="hg-head"><div><h3>${E(name)}</h3><div class="sub">${E(club || "")}</div></div><span class="tag gone">${E(state || "Demolished")}</span></div><div class="hg-stats"><div><b>${ms.length || E(x.visits)}</b><span>game${ms.length === 1 ? "" : "s"} seen</span></div><div><b>${E(span || "–")}</b><span>${yrs[0] === yrs[1] ? "year" : "years"}</span></div>${cov.length ? `<div><b>W${w} D${d} L${l}</b><span>Coventry record</span></div>` : ""}</div>${ms.map((m) => `<p class="hist ${m.wdl || ""}">${wdlChip(m)}<a href="#${m.id}">${E(m.date)} · ${E(m.home)} ${m.hs}–${m.as} ${E(m.away)}</a> <span class="sub">${E(m.competition)}</span></p>`).join("")}</div>`;
+        return `<div class="hg"><div class="hg-head"><div><h3>${E(name)}</h3><div class="sub">${E(club || "")}</div></div><span class="tag gone">${E(state || "Demolished")}</span></div><div class="hg-stats"><div><b>${ms.length || E(x.visits)}</b><span>game${ms.length === 1 ? "" : "s"} seen</span></div><div><b>${E(span || "–")}</b><span>${yrs[0] === yrs[1] ? "year" : "years"}</span></div>${cov.length ? `<div><b>W${w} D${d} L${l}</b><span>Coventry record</span></div>` : ""}</div>${ms.map((m) => `<p class="hist ${m.wdl || ""}">${wdlChip(m)}<a href="#${m.id}">${E(m.date)} · ${E(m.home)} ${m.hs}–${m.as} ${E(m.away)}</a> <span class="sub">${E(compLabel(m))}</span></p>`).join("")}</div>`;
       })
       .join(
         "",
@@ -782,7 +791,7 @@ function start() {
               nextUp = DB.upcoming.find(
                 (x) => x.ground === g.stadium && parseDay(x.date) >= new Date().setHours(0, 0, 0, 0),
               );
-            return `<details class="tile ${g.visited ? "done" : "todo"}"><summary><div class="tile-name">${E(g.stadium)}</div><div class="sub">${E(g.club)} · ${E(g.city)} · ${Number(g.capacity).toLocaleString()}</div><div class="pills">${g.visited ? `<span class="pill ok">✓ ${g.visits} visit${g.visits === 1 ? "" : "s"}</span>${g.first ? `<span class="sub">first ${E(g.first)}</span>` : ""}` : '<span class="pill no">Not visited yet</span>'}${nextUp ? `<span class="tag new">Going ${E(nextUp.date)}</span>` : ""}</div></summary><div class="detail">${ms.length ? `<h4>Games I've seen at ${E(g.stadium)}</h4>${ms.map((m) => `<p class="hist ${m.cov ? m.wdl || "" : ""}">${m.cov ? wdlChip(m) : ""}<a href="#${m.id}">${E(m.date)} · ${E(m.home)} ${m.hs}–${m.as} ${E(m.away)}</a> <span class="sub">${E(m.competition)}</span></p>`).join("")}` : "<p>No games logged here yet.</p>"}</div></details>`;
+            return `<details class="tile ${g.visited ? "done" : "todo"}"><summary><div class="tile-name">${E(g.stadium)}</div><div class="sub">${E(g.club)} · ${E(g.city)} · ${Number(g.capacity).toLocaleString()}</div><div class="pills">${g.visited ? `<span class="pill ok">✓ ${g.visits} visit${g.visits === 1 ? "" : "s"}</span>${g.first ? `<span class="sub">first ${E(g.first)}</span>` : ""}` : '<span class="pill no">Not visited yet</span>'}${nextUp ? `<span class="tag new">Going ${E(nextUp.date)}</span>` : ""}</div></summary><div class="detail">${ms.length ? `<h4>Games I've seen at ${E(g.stadium)}</h4>${ms.map((m) => `<p class="hist ${m.cov ? m.wdl || "" : ""}">${m.cov ? wdlChip(m) : ""}<a href="#${m.id}">${E(m.date)} · ${E(m.home)} ${m.hs}–${m.as} ${E(m.away)}</a> <span class="sub">${E(compLabel(m))}</span></p>`).join("")}` : "<p>No games logged here yet.</p>"}</div></details>`;
           })
           .join("")}</div></section>`;
       }).join("") +
@@ -1773,7 +1782,7 @@ function start() {
       "</div>"
     );
   }
-  const when = (m) => `${E(m.date)} · ${E(m.competition)}`;
+  const when = (m) => `${E(m.date)} · ${E(compLabel(m))}`;
   const matchCard = (title, m, extra) => [
     title,
     m ? mlink(m) : null,
@@ -1847,7 +1856,7 @@ function start() {
           ["Date", "Match", "Competition", "Margin"],
           top10.map(
             (m) =>
-              `<tr><td>${E(m.date)}</td><td>${mlink(m)}</td><td>${E(m.competition)}</td><td>+${covMargin(m)}</td></tr>`,
+              `<tr><td>${E(m.date)}</td><td>${mlink(m)}</td><td>${E(compLabel(m))}</td><td>+${covMargin(m)}</td></tr>`,
           ),
         )
       );
@@ -1965,7 +1974,7 @@ function start() {
         ["Milestone", "Date", "Match", "Competition"],
         rows.map(
           ([l, m]) =>
-            `<tr><td>${l}</td><td>${E(m.date)}</td><td>${mlink(m)}</td><td>${E(m.competition)}</td></tr>`,
+            `<tr><td>${l}</td><td>${E(m.date)}</td><td>${mlink(m)}</td><td>${E(compLabel(m))}</td></tr>`,
         ),
       );
     }
@@ -2672,7 +2681,7 @@ function start() {
       `<tr class="gdetail"><td colspan="9">${ms
         .map(
           (m) =>
-            `<p class="hist ${m.cov ? m.wdl : ""}">${m.cov ? `<span class="chip ${m.wdl}">${m.wdl}</span>` : ""}<a href="#${m.id}">${E(m.date)} · ${E(m.home)} ${m.hs}–${m.as} ${E(m.away)}</a> <span class="sub">${E(m.competition)}${+m.attendance ? " · " + num(m.attendance) : ""}</span></p>`,
+            `<p class="hist ${m.cov ? m.wdl : ""}">${m.cov ? `<span class="chip ${m.wdl}">${m.wdl}</span>` : ""}<a href="#${m.id}">${E(m.date)} · ${E(m.home)} ${m.hs}–${m.as} ${E(m.away)}</a> <span class="sub">${E(compLabel(m))}${+m.attendance ? " · " + num(m.attendance) : ""}</span></p>`,
         )
         .join("")}</td></tr>`,
     );
@@ -2738,7 +2747,7 @@ function start() {
         .map((x) => {
           let m = byId.get(x.last),
             pn = players.get(plainName(x.name));
-          return `<div class="mem"><h3>${pn ? `<span class="link" data-player="${E(pn)}">${E(x.name)}</span>` : E(x.name)} †</h3><p class="mem-dates">${x.born ? E(x.born) + " – " : ""}${E(x.died)}${x.age != null ? ` · aged ${x.ageApprox ? "about " : ""}${x.age}` : ""}</p><p class="meta">${E(x.about)}</p><p>${m ? `Last seen ${what(x)}<br>${mlink(m)}<br><span class="meta">${E(m.date)} · ${E(m.competition)} · ${x.games} game${x.games === 1 ? "" : "s"} seen</span>` : "Not found in the match data"}</p>${x.notes.length ? `<p class="mem-note">${x.notes.map(E).join("<br>")}</p>` : ""}<p class="meta">Sources: ${x.sources.map((s) => (s[1] ? `<a href="${E(s[1])}" target="_blank" rel="noopener">${E(s[0])}</a>` : E(s[0]))).join(" · ")}</p></div>`;
+          return `<div class="mem"><h3>${pn ? `<span class="link" data-player="${E(pn)}">${E(x.name)}</span>` : E(x.name)} †</h3><p class="mem-dates">${x.born ? E(x.born) + " – " : ""}${E(x.died)}${x.age != null ? ` · aged ${x.ageApprox ? "about " : ""}${x.age}` : ""}</p><p class="meta">${E(x.about)}</p><p>${m ? `Last seen ${what(x)}<br>${mlink(m)}<br><span class="meta">${E(m.date)} · ${E(compLabel(m))} · ${x.games} game${x.games === 1 ? "" : "s"} seen</span>` : "Not found in the match data"}</p>${x.notes.length ? `<p class="mem-note">${x.notes.map(E).join("<br>")}</p>` : ""}<p class="meta">Sources: ${x.sources.map((s) => (s[1] ? `<a href="${E(s[1])}" target="_blank" rel="noopener">${E(s[0])}</a>` : E(s[0]))).join(" · ")}</p></div>`;
         })
         .join("") +
       "</div>"
@@ -2852,12 +2861,36 @@ function start() {
           .map(([n, mins]) => `<span>⚽ ${E(n)} ${mins.join(", ")}</span>`)
           .join("");
       },
+      shootout = () => {
+        let so = SHOOTOUTS[m.id];
+        if (!so || !so.kicks?.length) return "";
+        let hk = so.kicks.filter((k) => k.team === m.home),
+          ak = so.kicks.filter((k) => k.team === m.away),
+          first = so.kicks[0].team,
+          hsc = 0,
+          asc = 0,
+          kick = (k) =>
+            k
+              ? `<div class="so-k ${k.scored ? "ok" : "miss"}"><span class="so-i">${k.scored ? "✓" : "✗"}</span><span><b>${plink(k.player)}</b>${k.note ? `<span class="sub">${E(k.note)}</span>` : ""}</span></div>`
+              : `<div class="so-k none"><span class="sub">Not needed</span></div>`,
+          rows = [];
+        for (let r = 0; r < Math.max(hk.length, ak.length); r++) {
+          let h = hk[r],
+            a = ak[r];
+          if (h?.scored) hsc++;
+          if (a?.scored) asc++;
+          rows.push(
+            `<div class="so-row${r >= 5 ? " sd" : ""}">${kick(h)}<div class="so-n"><span class="sub">${r >= 5 ? "Sudden death" : "Round " + (r + 1)}</span><b>${hsc}–${asc}</b></div>${kick(a)}</div>`,
+          );
+        }
+        return `<h3 class="sec">Penalty shootout</h3><div class="so"><div class="so-row so-head"><div>${crest(m.home)}<b>${E(m.home)}</b><span class="so-dots">${hk.map((k) => `<i class="${k.scored ? "ok" : "miss"}"></i>`).join("")}</span></div><div class="so-n"><b>${hsc}–${asc}</b></div><div>${crest(m.away)}<b>${E(m.away)}</b><span class="so-dots">${ak.map((k) => `<i class="${k.scored ? "ok" : "miss"}"></i>`).join("")}</span></div></div>${rows.join("")}<p class="sub so-foot">${E(m.shootout || "")}. ${E(first)} took the first kick. Sources: ${so.sources.map(E).join("; ")}.</p></div>`;
+      },
       nav = (x, dir) =>
         x
           ? `<a class="mp-nav ${dir}" href="#${x.id}"><span class="sub">${dir === "prev" ? "← Previous game I saw" : "Next game I saw →"}</span><b>${E(x.home)} ${x.hs}–${x.as} ${E(x.away)}</b><span class="sub">${E(nice(x.iso))}</span></a>`
           : "<span></span>",
       mrow = (x) =>
-        `<a class="pm-row ${x.cov ? x.wdl : ""}" href="#${x.id}"><span class="pm-date">${E(nice(x.iso))}<span class="sub">${E(x.competition)}</span></span><span class="pm-t mh">${E(x.home)}${crest(x.home)}</span><span class="pm-score">${x.hs}–${x.as}</span><span class="pm-t">${crest(x.away)}${E(x.away)}</span><span class="pm-role"><span class="sub">${E(x.stadium)}</span>${x.cov ? `<span class="chip ${x.wdl}">${x.wdl}</span>` : ""}</span></a>`;
+        `<a class="pm-row ${x.cov ? x.wdl : ""}" href="#${x.id}"><span class="pm-date">${E(nice(x.iso))}<span class="sub">${E(compLabel(x))}</span></span><span class="pm-t mh">${E(x.home)}${crest(x.home)}</span><span class="pm-score">${x.hs}–${x.as}</span><span class="pm-t">${crest(x.away)}${E(x.away)}</span><span class="pm-role"><span class="sub">${E(x.stadium)}</span>${x.cov ? `<span class="chip ${x.wdl}">${x.wdl}</span>` : ""}</span></a>`;
     [m, ...h2h].forEach((x) => {
       let hs = x.home === m.home ? +x.hs : +x.as,
         as = x.home === m.home ? +x.as : +x.hs;
@@ -2868,6 +2901,7 @@ function start() {
       `<button class="pp-back" data-mback="1">← Back</button>` +
       `<div class="mp-hero t-${tone}"><div class="mp-meta">${E(m.competition)}${m.round ? " · " + E(m.round) : ""}</div><div class="mp-board"><div class="mp-team">${crest(m.home, "xl")}<b>${teamLink(m.home)}</b><span class="mp-sc">${scorers(m.home)}</span></div><div class="mp-score">${m.hs}<span>–</span>${m.as}${m.shootout ? `<div class="mp-pens">${E(m.shootout)}</div>` : ""}${m.cov ? `<div class="mp-res">${{ W: "Coventry won", D: "Draw", L: "Coventry lost" }[m.wdl] || ""}</div>` : ""}</div><div class="mp-team">${crest(m.away, "xl")}<b>${teamLink(m.away)}</b><span class="mp-sc">${scorers(m.away)}</span></div></div><div class="mp-meta">${E(nice(m.iso))}${m.kickoff ? " · " + E(m.kickoff) : ""} · ${E(m.stadium)}, ${E(m.location)}</div></div>` +
       `<div class="mp-facts">${fact("Attendance", +m.attendance ? Number(m.attendance).toLocaleString() : "")}${fact("Referee", E(m.referee || ""))}${fact("My game number", `${i + 1} of ${ALLM.length}`)}${fact("Visit to this ground", nGround === 1 ? "First ever ⭐" : `${nGround}${["th", "st", "nd", "rd"][(nGround % 100 > 10 && nGround % 100 < 14) || nGround % 10 > 3 ? 0 : nGround % 10]}`)}${fact("Round trip", +m.miles ? `${Number(m.miles).toLocaleString()} miles` : "")}</div>` +
+      shootout() +
       `<div class="mp-cols"><div><h3 class="sec">Match timeline</h3><div class="mp-tl">${
         evs
           .map((x) => {
@@ -2912,8 +2946,12 @@ Promise.all([
   fetch("data/crests.json", { cache: "no-cache" })
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null),
+  fetch("data/shootouts.json", { cache: "no-cache" })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null),
 ])
-  .then(([d, f, c]) => {
+  .then(([d, f, c, so]) => {
+    if (so?.shootouts) SHOOTOUTS = so.shootouts;
     DB = d;
     if (f) FIXTURES = f;
     if (c?.teams) CRESTS = c.teams;

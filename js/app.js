@@ -254,9 +254,9 @@ function start() {
         `<button class="${i === 0 ? "on " : ""}${x[0] === "add" ? "add" : ""}" data-t="${x[0]}">${x[1]}</button>`,
     )
     .join("");
-  $("main").innerHTML = tabs
-    .map((x) => `<section id="${x[0]}" class="${x[0] === "home" ? "" : "hide"}"></section>`)
-    .join("");
+  $("main").innerHTML =
+    tabs.map((x) => `<section id="${x[0]}" class="${x[0] === "home" ? "" : "hide"}"></section>`).join("") +
+    `<section id="player" class="hide"></section>`;
   function tab(x) {
     $("nav")
       .querySelectorAll("button")
@@ -936,7 +936,7 @@ function start() {
         .querySelectorAll("tr.sel")
         .forEach((x) => x.classList.remove("sel"));
       r.classList.add("sel");
-      showPlayer(r.dataset.p);
+      playerPage(r.dataset.p);
     }
   };
   function showPlayer(n) {
@@ -960,6 +960,124 @@ function start() {
     $("pp").scrollTop = 0;
   }
   players();
+  // ---- Player page: a full page for one player, opened from any player name
+  function playerPage(n) {
+    let p = DB.players.find((x) => x.name === n);
+    if (!p) return;
+    let s = PSTAT[n],
+      on = (x) => !/unused|unconfirmed|unverified/i.test(x.role),
+      res = (x) => {
+        let m = x.m;
+        if (!m || m.hs === "" || m.hs == null) return "";
+        let f = m.home === x.team ? +m.hs : m.away === x.team ? +m.as : null,
+          a = m.home === x.team ? +m.as : +m.hs;
+        return f == null ? "" : f > a ? "W" : f < a ? "L" : "D";
+      },
+      played = s.apps.filter(on).sort((a, b) => (a.m?.iso || "").localeCompare(b.m?.iso || "")),
+      all = [...s.apps].sort((a, b) => (b.m?.iso || "").localeCompare(a.m?.iso || "")),
+      rec = { W: 0, D: 0, L: 0 },
+      gByMatch = {},
+      teams = {};
+    played.forEach((x) => {
+      let r = res(x);
+      if (r) rec[r]++;
+    });
+    [...s.apps]
+      .sort((a, b) => (a.m?.iso || "").localeCompare(b.m?.iso || ""))
+      .forEach((x) => {
+        let t = (teams[x.team] ||= { g: 0, bench: 0, goals: 0, first: x.m?.iso, last: x.m?.iso });
+        on(x) ? t.g++ : t.bench++;
+        t.last = x.m?.iso;
+      });
+    p.goals.forEach((g) => {
+      gByMatch[g.id] = (gByMatch[g.id] || 0) + 1;
+      if (teams[g.team]) teams[g.team].goals++;
+    });
+    let gone = n.includes("†"),
+      cov = forCov(p),
+      decided = rec.W + rec.D + rec.L,
+      minsCov = p.cov.filter(on).reduce((a, x) => a + (+x.minutes || 0), 0),
+      tm = Object.entries(teams).sort((a, b) => b[1].g - a[1].g),
+      yr = (iso) => (iso ? iso.slice(0, 4) : ""),
+      row = (x) => {
+        let m = x.m || {},
+          r = res(x),
+          gl = gByMatch[x.id] || 0,
+          used = on(x);
+        return `<a class="pm-row ${used ? r : "bench"}" href="#${x.id}"><span class="pm-date">${E(nice(m.iso))}<span class="sub">${E(m.competition || "")}</span></span><span class="pm-t mh">${E(m.home || x.team)}${crest(m.home || x.team)}</span><span class="pm-score">${m.home ? `${m.hs}–${m.as}` : "v"}</span><span class="pm-t">${crest(m.away || x.opp)}${E(m.away || x.opp)}</span><span class="pm-role">${gl ? `<span class="pm-goal">${"⚽".repeat(Math.min(gl, 4))}</span>` : ""}<span class="tag ${used ? "" : "gone"}">${E(x.role)}</span>${used && r ? `<span class="chip ${r}">${r}</span>` : ""}</span></a>`;
+      };
+    tab("player");
+    $("nav").querySelector('[data-t="players"]')?.classList.add("on");
+    $("player").innerHTML =
+      `<button class="pp-back" data-back="1">← All players</button>` +
+      `<div class="pp-hero${cov ? " cov" : ""}">${avatar(n, cov)}<div class="pp-id"><h2>${E(n)}</h2><div class="pp-teams">${tm.map(([t]) => `<span class="pp-team">${crest(t)}${E(t)}</span>`).join("")}</div><div class="sub">First seen ${E(nice(s.first))} · last seen ${E(nice(s.last))}${gone ? " · In Memoriam" : ""}</div></div></div>` +
+      statCards([
+        [
+          s.games,
+          "Games seen",
+          "👀",
+          `${s.starts} start${s.starts === 1 ? "" : "s"} · ${s.subs} off the bench`,
+        ],
+        [
+          p.goals.length,
+          "Goals seen",
+          "⚽",
+          p.goals.length
+            ? `in ${Object.keys(gByMatch).length} game${Object.keys(gByMatch).length === 1 ? "" : "s"}`
+            : "none yet",
+        ],
+        [
+          decided ? `W${rec.W} D${rec.D} L${rec.L}` : "–",
+          "Their team's results",
+          "📊",
+          decided ? `${Math.round((100 * rec.W) / decided)}% won when playing` : "",
+        ],
+        [
+          s.y + s.r,
+          "Cards seen",
+          "🟨",
+          s.y + s.r ? `${s.y} yellow${s.r ? ` · ${s.r} red` : ""}` : "never booked in front of me",
+        ],
+        minsCov
+          ? [
+              minsCov.toLocaleString(),
+              "Minutes for Coventry",
+              "⏱️",
+              `about ${Math.round(minsCov / Math.max(1, p.cov.filter(on).length))} a game`,
+            ]
+          : [
+              `${yr(s.first)}${yr(s.last) !== yr(s.first) ? "–" + yr(s.last) : ""}`,
+              "Years seen",
+              "📅",
+              `${s.bench ? s.bench + " unused on the bench" : ""}`,
+            ],
+      ]) +
+      (played.length
+        ? `<div class="form-wrap"><b>Results when playing</b><div class="form">${played
+            .map((x) => {
+              let r = res(x) || "D";
+              return `<a class="fchip ${r}" href="#${x.id}" title="${E(x.date)} · ${E(x.m?.home)} ${x.m?.hs}–${x.m?.as} ${E(x.m?.away)}">${gByMatch[x.id] ? "⚽" : r}</a>`;
+            })
+            .join("")}</div><span class="sub">oldest → newest · ⚽ = scored</span></div>`
+        : "") +
+      `<div class="pp-cols"><div>` +
+      (p.goals.length
+        ? `<h3 class="sec">Goals I've seen</h3><div class="pp-goals">${[...p.goals]
+            .sort((a, b) => (MID[b.id]?.iso || "").localeCompare(MID[a.id]?.iso || ""))
+            .map((g) => {
+              let m = MID[g.id] || {};
+              return `<a class="pp-goal" href="#${g.id}"><span class="pp-min">${E(g.min)}′</span>${crest(g.opp)}<span><b>v ${E(g.opp)}</b><span class="sub">${E(nice(m.iso))} · ${E(m.competition || "")} · ${m.home ? `${E(m.home)} ${m.hs}–${m.as} ${E(m.away)}` : ""}</span></span></a>`;
+            })
+            .join("")}</div>`
+        : "") +
+      `<h3 class="sec">Every game (${all.length})</h3><div class="pm-list">${all.map(row).join("")}</div></div>` +
+      `<aside><h3 class="sec">Teams</h3>${tm.map(([t, x]) => `<div class="pp-tcard">${crest(t, "lg")}<div><b>${E(t)}</b><div class="sub">${x.g} game${x.g === 1 ? "" : "s"}${x.bench ? ` · ${x.bench} on the bench` : ""}${x.goals ? ` · ${x.goals} goal${x.goals === 1 ? "" : "s"}` : ""} · ${yr(x.first)}${yr(x.last) !== yr(x.first) ? "–" + yr(x.last) : ""}</div></div></div>`).join("")}</aside></div>`;
+    decorate($("player"));
+    window.scrollTo(0, 0);
+  }
+  $("player").onclick = (e) => {
+    if (e.target.closest("[data-back]")) tab("players");
+  };
   // ---- Youth tab
   function youthView() {
     let ids = new Set(youth.map((m) => m.id)),
@@ -2683,10 +2801,7 @@ function start() {
   document.addEventListener("click", (e) => {
     let p = e.target.closest("[data-player]");
     if (p) {
-      tab("players");
-      $("pq").value = p.dataset.player;
-      players();
-      setTimeout(() => showPlayer(p.dataset.player), 20);
+      playerPage(p.dataset.player);
       return;
     }
     let a = e.target.closest('a[href^="#MATCH-"]');

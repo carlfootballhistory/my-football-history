@@ -1887,7 +1887,9 @@ function start() {
   function moreRecords(v) {
     if (v === "matches") {
       let wins = seniorAsc.filter((m) => m.wdl === "W"),
-        top10 = [...wins].sort((a, b) => covMargin(b) - covMargin(a) || +b.cg - +a.cg).slice(0, 10);
+        top10 = [...wins].sort((a, b) => covMargin(b) - covMargin(a) || +b.cg - +a.cg).slice(0, 10),
+        losses = seniorAsc.filter((m) => m.wdl === "L"),
+        worst10 = [...losses].sort((a, b) => covMargin(a) - covMargin(b) || +b.og - +a.og).slice(0, 10);
       return (
         cards([
           matchCard(
@@ -1946,6 +1948,14 @@ function start() {
           top10.map(
             (m) =>
               `<tr><td>${E(m.date)}</td><td>${mlink(m)}</td><td>${E(compLabel(m))}</td><td>+${covMargin(m)}</td></tr>`,
+          ),
+        ) +
+        "<h3>Ten biggest defeats</h3>" +
+        T(
+          ["Date", "Match", "Competition", "Margin"],
+          worst10.map(
+            (m) =>
+              `<tr><td>${E(m.date)}</td><td>${mlink(m)}</td><td>${E(compLabel(m))}</td><td>${covMargin(m)}</td></tr>`,
           ),
         )
       );

@@ -279,8 +279,30 @@ function start() {
   }
   $("nav").onclick = (e) => {
     let b = e.target.closest("button[data-t]");
-    if (b) go({ v: b.dataset.t });
+    if (b) go({ v: b.dataset.t, s: curSub[b.dataset.t] });
   };
+  // Sub-tabs inside a tab (Records › Players, a season, ...) are history entries too.
+  // attr = the button attribute, def = what the tab opens on, show = draws that sub-tab
+  const SUB = {
+    seasons: { attr: "data-season", def: () => seasons[0], show: (v) => season(v) },
+    grounds: {
+      attr: "data-g",
+      def: () => "clubs",
+      show: (v) => (gview(v), onTab($("grounds"), "data-g", v)),
+    },
+    other: {
+      attr: "data-og",
+      def: () => "date",
+      show: (v) => ((ogroup = v), ($("other").innerHTML = otherView())),
+    },
+    records: { attr: "data-r", def: () => "headline", show: (v) => records(v) },
+    stats: { attr: "data-s", def: () => "overview", show: (v) => stats(v) },
+  };
+  const curSub = {};
+  const subLabel = (v, x) =>
+    $(v)
+      .querySelector(`[${SUB[v].attr}="${CSS.escape(x)}"]`)
+      ?.childNodes[0]?.textContent.trim() || x;
   // ---- Browser history: every tab, player page and match page is a history entry, so the
   // site's Back button (and the browser's) returns to the last tab or page you were on.
   // URLs: #seasons, #teams/<team>, #player/<name>, #MATCH-000123 (shareable / bookmarkable)
@@ -289,6 +311,7 @@ function start() {
     if (s.v === "match") return "#" + s.a;
     if (s.v === "player") return "#player/" + encodeURIComponent(s.a);
     if (s.v === "teams" && s.q) return "#teams/" + encodeURIComponent(s.q);
+    if (SUB[s.v] && s.s && s.s !== SUB[s.v].def()) return "#" + s.v + "/" + encodeURIComponent(s.s);
     return s.v === "home" ? location.pathname + location.search : "#" + s.v;
   }
   function parseHash(h = location.hash) {
@@ -298,6 +321,7 @@ function start() {
     if (h.startsWith("MATCH-")) return MID[h] ? { v: "match", a: h } : { v: "home" };
     if (v === "player") return DB.players.some((x) => x.name === a) ? { v, a } : { v: "players" };
     if (v === "teams" && a) return { v, q: a };
+    if (SUB[v] && a) return $(v).querySelector(`[${SUB[v].attr}="${CSS.escape(a)}"]`) ? { v, s: a } : { v };
     return TABNAME[v] ? { v } : { v: "home" };
   }
   function labelFor(s) {
@@ -307,6 +331,7 @@ function start() {
     }
     if (s.v === "player") return s.a;
     if (s.v === "teams" && s.q) return s.q;
+    if (SUB[s.v] && s.s && s.s !== SUB[s.v].def()) return `${TABNAME[s.v]} › ${subLabel(s.v, s.s)}`;
     return TABNAME[s.v] || "Overview";
   }
   function render(s) {
@@ -319,7 +344,15 @@ function start() {
       let d = $("tt").querySelector(".tile");
       if (d) d.open = true;
       window.scrollTo(0, 0);
-    } else tab(s.v);
+    } else {
+      tab(s.v);
+      let sub = SUB[s.v];
+      if (sub) {
+        let want = s.s || sub.def();
+        if ((curSub[s.v] || sub.def()) !== want) sub.show(want);
+        curSub[s.v] = want;
+      }
+    }
     let h = history.state || s,
       bb = $("goBack");
     bb.textContent = "← Back to " + (h.n ? h.from : "Overview");
@@ -331,7 +364,7 @@ function start() {
     history.replaceState({ ...cur, y: window.scrollY }, "", location.href);
     history.pushState({ ...s, n: (cur.n || 0) + 1, from: labelFor(cur) }, "", hashFor(s));
     render(s);
-    if (s.v !== "match" && s.v !== "player") window.scrollTo(0, 0);
+    if (s.v !== cur.v && s.v !== "match" && s.v !== "player") window.scrollTo(0, 0);
   }
   window.addEventListener("popstate", (e) => {
     let s = e.state || parseHash();
@@ -614,7 +647,7 @@ function start() {
   $("seasons").innerHTML = `<h2>Seasons</h2><div id="seasonPicker"></div><div id="seasonBody"></div>`;
   $("seasons").onclick = (e) => {
     let b = e.target.closest("[data-season]");
-    if (b && !b.disabled) season(b.dataset.season);
+    if (b && !b.disabled) go({ v: "seasons", s: b.dataset.season });
   };
   season(seasons[0]);
   // ---- Teams tab: every team I've seen, as tiles
@@ -883,7 +916,7 @@ function start() {
   }
   $("grounds").onclick = (e) => {
     let b = e.target.closest("[data-g]");
-    if (b) (gview(b.dataset.g), onTab($("grounds"), "data-g", b.dataset.g));
+    if (b) go({ v: "grounds", s: b.dataset.g });
   };
   gview("clubs");
   // ---- All Players tab
@@ -1350,9 +1383,7 @@ function start() {
   $("other").innerHTML = otherView();
   $("other").addEventListener("click", (e) => {
     let b = e.target.closest("[data-og]");
-    if (!b) return;
-    ogroup = b.dataset.og;
-    $("other").innerHTML = otherView();
+    if (b) go({ v: "other", s: b.dataset.og });
   });
   $("other").addEventListener("change", (e) => {
     if (e.target.id !== "ocountry") return;
@@ -2357,7 +2388,7 @@ function start() {
     '<h2>Records</h2><div class="tabs"><button class="on" data-r="headline">Headline</button><button data-r="matches">Matches</button><button data-r="players">Players</button><button data-r="teams">Teams</button><button data-r="grounds">Grounds</button><button data-r="seasons">Seasons</button><button data-r="milestones">Milestones</button></div><div id="recordBody"></div>';
   $("records").onclick = (e) => {
     let b = e.target.closest("[data-r]");
-    if (b) records(b.dataset.r);
+    if (b) go({ v: "records", s: b.dataset.r });
   };
   records();
   $("stats").innerHTML =
@@ -2768,7 +2799,7 @@ function start() {
   }
   $("stats").onclick = (e) => {
     let b = e.target.closest("[data-s]");
-    if (b) stats(b.dataset.s);
+    if (b) go({ v: "stats", s: b.dataset.s });
   };
   stats();
   // In Memoriam: people Carl saw who have since died (register from the workbook's

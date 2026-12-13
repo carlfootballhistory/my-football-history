@@ -266,6 +266,11 @@ function start() {
   $("main").innerHTML =
     tabs.map((x) => `<section id="${x[0]}" class="${x[0] === "home" ? "" : "hide"}"></section>`).join("") +
     `<section id="player" class="hide"></section><section id="match" class="hide"></section>`;
+  // Back button lives in the sticky menu bar, so it is always on screen on every tab and page
+  $("nav").insertAdjacentHTML(
+    "afterbegin",
+    `<span class="backbar hide"><button id="goBack" title="Go back to the last tab or page you were on">← Back</button></span>`,
+  );
   function tab(x) {
     $("nav")
       .querySelectorAll("button")
@@ -273,8 +278,70 @@ function start() {
     document.querySelectorAll("main>section").forEach((s) => s.classList.toggle("hide", s.id !== x));
   }
   $("nav").onclick = (e) => {
-    let b = e.target.closest("button");
-    if (b) tab(b.dataset.t);
+    let b = e.target.closest("button[data-t]");
+    if (b) go({ v: b.dataset.t });
+  };
+  // ---- Browser history: every tab, player page and match page is a history entry, so the
+  // site's Back button (and the browser's) returns to the last tab or page you were on.
+  // URLs: #seasons, #teams/<team>, #player/<name>, #MATCH-000123 (shareable / bookmarkable)
+  const TABNAME = Object.fromEntries(tabs.map((x) => [x[0], x[1].replace("＋ ", "")]));
+  function hashFor(s) {
+    if (s.v === "match") return "#" + s.a;
+    if (s.v === "player") return "#player/" + encodeURIComponent(s.a);
+    if (s.v === "teams" && s.q) return "#teams/" + encodeURIComponent(s.q);
+    return s.v === "home" ? location.pathname + location.search : "#" + s.v;
+  }
+  function parseHash(h = location.hash) {
+    h = h.slice(1);
+    let [v, ...rest] = h.split("/"),
+      a = decodeURIComponent(rest.join("/"));
+    if (h.startsWith("MATCH-")) return MID[h] ? { v: "match", a: h } : { v: "home" };
+    if (v === "player") return DB.players.some((x) => x.name === a) ? { v, a } : { v: "players" };
+    if (v === "teams" && a) return { v, q: a };
+    return TABNAME[v] ? { v } : { v: "home" };
+  }
+  function labelFor(s) {
+    if (s.v === "match") {
+      let m = MID[s.a];
+      return m ? `${m.home} ${m.hs}–${m.as} ${m.away}` : "match";
+    }
+    if (s.v === "player") return s.a;
+    if (s.v === "teams" && s.q) return s.q;
+    return TABNAME[s.v] || "Overview";
+  }
+  function render(s) {
+    if (s.v === "match") matchPage(MID[s.a]);
+    else if (s.v === "player") playerPage(s.a);
+    else if (s.v === "teams" && s.q) {
+      tab("teams");
+      $("tq").value = s.q;
+      teams();
+      let d = $("tt").querySelector(".tile");
+      if (d) d.open = true;
+      window.scrollTo(0, 0);
+    } else tab(s.v);
+    let h = history.state || s,
+      bb = $("goBack");
+    bb.textContent = "← Back to " + (h.n ? h.from : "Overview");
+    bb.parentNode.classList.toggle("hide", !h.n && s.v === "home");
+  }
+  function go(s) {
+    let cur = history.state || parseHash();
+    if (hashFor(s) === hashFor(cur) && s.v !== "match" && s.v !== "player") return render(s);
+    history.replaceState({ ...cur, y: window.scrollY }, "", location.href);
+    history.pushState({ ...s, n: (cur.n || 0) + 1, from: labelFor(cur) }, "", hashFor(s));
+    render(s);
+    if (s.v !== "match" && s.v !== "player") window.scrollTo(0, 0);
+  }
+  window.addEventListener("popstate", (e) => {
+    let s = e.state || parseHash();
+    if (!e.state) history.replaceState({ ...s, n: 0 }, "", location.href);
+    render(s);
+    setTimeout(() => window.scrollTo(0, s.y || 0), 10);
+  });
+  $("goBack").onclick = () => {
+    if (history.state?.n) history.back();
+    else go({ v: "home" });
   };
   // Next 5 games: Coventry fixtures plus any extra games, in date order, from today on
   // My history against an upcoming opponent (or between the two teams of an extra game)
@@ -945,7 +1012,7 @@ function start() {
         .querySelectorAll("tr.sel")
         .forEach((x) => x.classList.remove("sel"));
       r.classList.add("sel");
-      playerPage(r.dataset.p);
+      go({ v: "player", a: r.dataset.p });
     }
   };
   function showPlayer(n) {
@@ -1018,7 +1085,6 @@ function start() {
     tab("player");
     $("nav").querySelector('[data-t="players"]')?.classList.add("on");
     $("player").innerHTML =
-      `<button class="pp-back" data-back="1">← All players</button>` +
       `<div class="pp-hero${cov ? " cov" : ""}">${avatar(n, cov)}<div class="pp-id"><h2>${E(n)}</h2><div class="pp-teams">${tm.map(([t]) => `<span class="pp-team">${crest(t)}${E(t)}</span>`).join("")}</div><div class="sub">First seen ${E(nice(s.first))} · last seen ${E(nice(s.last))}${gone ? " · In Memoriam" : ""}</div></div></div>` +
       statCards([
         [
@@ -1084,9 +1150,6 @@ function start() {
     decorate($("player"));
     window.scrollTo(0, 0);
   }
-  $("player").onclick = (e) => {
-    if (e.target.closest("[data-back]")) tab("players");
-  };
   // ---- Youth tab
   function youthView() {
     let ids = new Set(youth.map((m) => m.id)),
@@ -1654,12 +1717,7 @@ function start() {
   $("records").addEventListener("click", (e) => {
     let t = e.target.closest("[data-teamlink]");
     if (!t) return;
-    tab("teams");
-    $("tq").value = t.dataset.teamlink;
-    teams();
-    let d = $("tt").querySelector(".tile");
-    if (d) d.open = true;
-    window.scrollTo(0, 0);
+    go({ v: "teams", q: t.dataset.teamlink });
   });
   function records(v = "headline") {
     let wins = senior.filter((m) => m.wdl === "W"),
@@ -2664,12 +2722,7 @@ function start() {
   $("stats").addEventListener("click", (e) => {
     let t = e.target.closest("[data-teamlink]");
     if (t) {
-      tab("teams");
-      $("tq").value = t.dataset.teamlink;
-      teams();
-      let d = $("tt").querySelector(".tile");
-      if (d) d.open = true;
-      window.scrollTo(0, 0);
+      go({ v: "teams", q: t.dataset.teamlink });
       return;
     }
     let r = e.target.closest("tr.grow");
@@ -2810,7 +2863,7 @@ function start() {
   document.addEventListener("click", (e) => {
     let p = e.target.closest("[data-player]");
     if (p) {
-      playerPage(p.dataset.player);
+      go({ v: "player", a: p.dataset.player });
       return;
     }
     let a = e.target.closest('a[href^="#MATCH-"]');
@@ -2821,14 +2874,9 @@ function start() {
   });
   // ---- Match page: every game gets its own page, opened from any match card or link
   const ALLM = [...DB.matches].sort((a, b) => a.iso.localeCompare(b.iso) || a.id.localeCompare(b.id));
-  let backTo = { tab: "home", y: 0 };
   function openMatch(id) {
-    let m = MID[id];
-    if (!m) return false;
-    let cur = document.querySelector("main>section:not(.hide)")?.id;
-    if (cur && cur !== "match") backTo = { tab: cur, y: window.scrollY };
-    matchPage(m);
-    history.replaceState(null, "", "#" + id);
+    if (!MID[id]) return false;
+    go({ v: "match", a: id });
     return true;
   }
   function matchPage(m) {
@@ -2898,7 +2946,6 @@ function start() {
     });
     tab("match");
     $("match").innerHTML =
-      `<button class="pp-back" data-mback="1">← Back</button>` +
       `<div class="mp-hero t-${tone}"><div class="mp-meta">${E(m.competition)}${m.round ? " · " + E(m.round) : ""}</div><div class="mp-board"><div class="mp-team">${crest(m.home, "xl")}<b>${teamLink(m.home)}</b><span class="mp-sc">${scorers(m.home)}</span></div><div class="mp-score">${m.hs}<span>–</span>${m.as}${m.shootout ? `<div class="mp-pens">${E(m.shootout)}</div>` : ""}${m.cov ? `<div class="mp-res">${{ W: "Coventry won", D: "Draw", L: "Coventry lost" }[m.wdl] || ""}</div>` : ""}</div><div class="mp-team">${crest(m.away, "xl")}<b>${teamLink(m.away)}</b><span class="mp-sc">${scorers(m.away)}</span></div></div><div class="mp-meta">${E(nice(m.iso))}${m.kickoff ? " · " + E(m.kickoff) : ""} · ${E(m.stadium)}, ${E(m.location)}</div></div>` +
       `<div class="mp-facts">${fact("Attendance", +m.attendance ? Number(m.attendance).toLocaleString() : "")}${fact("Referee", E(m.referee || ""))}${fact("My game number", `${i + 1} of ${ALLM.length}`)}${fact("Visit to this ground", nGround === 1 ? "First ever ⭐" : `${nGround}${["th", "st", "nd", "rd"][(nGround % 100 > 10 && nGround % 100 < 14) || nGround % 10 > 3 ? 0 : nGround % 10]}`)}${fact("Round trip", +m.miles ? `${Number(m.miles).toLocaleString()} miles` : "")}</div>` +
       shootout() +
@@ -2917,20 +2964,15 @@ function start() {
   $("match").onclick = (e) => {
     let t = e.target.closest("[data-teamlink]");
     if (t) {
-      tab("teams");
-      $("tq").value = t.dataset.teamlink;
-      teams();
-      let d = $("tt").querySelector(".tile");
-      if (d) d.open = true;
-      return window.scrollTo(0, 0);
-    }
-    if (e.target.closest("[data-mback]")) {
-      tab(backTo.tab);
-      history.replaceState(null, "", location.pathname);
-      setTimeout(() => window.scrollTo(0, backTo.y), 10);
+      return go({ v: "teams", q: t.dataset.teamlink });
     }
   };
-  if (location.hash.startsWith("#MATCH-")) openMatch(location.hash.slice(1));
+  // Open whatever the URL points at (a tab, player or match) as the first history entry
+  {
+    let s = parseHash();
+    history.replaceState({ ...s, n: 0 }, "", s.v === "home" ? location.pathname + location.search : location.href);
+    render(s);
+  }
 }
 $("main").innerHTML = "<p>Loading match data…</p>";
 // data/fixtures.json (upcoming games, edited by hand) is optional: the site still works without it

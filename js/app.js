@@ -53,6 +53,8 @@ const FLAGS = {
 let CRESTS = {};
 // data/shootouts.json: penalty shootouts kick by kick (hand-kept, optional)
 let SHOOTOUTS = {};
+// data/grounds-photos.json: one free-licence stadium photo per ground (Wikimedia Commons), with credit (hand-kept, optional)
+let GPHOTOS = {};
 const CRESTS_ON = !/[?&]crests=off/.test(location.search);
 const CLUB_COLOURS = {
   "Coventry City": ["#6cabdd", "#fff"],
@@ -3054,8 +3056,9 @@ function start() {
       (Array.isArray(m.events) ? m.events : [])
         .filter((e) => e.icon === "⚽" && !e.og && e.player && !/not (yet )?identified|^unknown/i.test(e.player))
         .forEach((e) => {
-          let s = (scorers[e.player] ||= { n: 0, team: e.team, games: new Set() });
+          let s = (scorers[e.player] ||= { n: 0, teams: {}, games: new Set() });
           s.n++;
+          s.teams[e.team] = (s.teams[e.team] || 0) + 1;
           s.games.add(m.id);
         });
     });
@@ -3081,7 +3084,12 @@ function start() {
       nextUp = (DB.upcoming || []).find((x) => x.ground === st && parseDay(x.date) >= new Date().setHours(0, 0, 0, 0));
     tab("ground");
     $("nav").querySelector('[data-t="grounds"]')?.classList.add("on");
+    let ph = GPHOTOS[st],
+      photo = ph
+        ? `<figure class="gp-photo"><img src="${E(ph.src)}" alt="${E(st.replace(/\s*\(.*?\)/g, ""))}" loading="lazy" onerror="this.closest('figure').remove()"><figcaption>Photo: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(ph.file)}" target="_blank" rel="noopener">${E(ph.author || "Wikimedia Commons")}</a>${ph.licence ? ` · ${ph.licence_url ? `<a href="${E(ph.licence_url)}" target="_blank" rel="noopener">${E(ph.licence)}</a>` : E(ph.licence)}` : ""} · via Wikimedia Commons</figcaption></figure>`
+        : "";
     $("ground").innerHTML =
+      photo +
       `<div class="pp-hero gp-hero${clubs.some(isCov) ? " cov" : ""}"><span class="av gp-ico">🏟️</span><div class="pp-id"><h2>${E(st.replace(/\s*\(Demolished\)/i, ""))}</h2><div class="sub">${E(loc)}${g.capacity ? ` · capacity ${Number(g.capacity).toLocaleString()}` : ""}${g.league ? ` · ${E(g.league)}` : ""}${/Demolished/i.test(st) || /Demolished/i.test(hist?.status || "") ? " · Demolished" : ""}${neutral ? " · Neutral venue" : ""}</div>${clubs.length ? `<div class="pp-teams">${clubs.map((c) => `<span class="pp-team" data-teamlink="${E(c)}">${crest(c)}${E(c)}</span>`).join("")}</div>` : ""}<div class="sub">${ms.length ? `First visit ${E(nice(ms[0].iso))} · last visit ${E(nice(ms.at(-1).iso))}` : "Not visited yet"}${nextUp ? ` · next visit ${E(nextUp.date)}` : ""}</div></div></div>` +
       (ms.length
         ? statCards([
@@ -3121,7 +3129,14 @@ function start() {
             ? `<h3 class="sec">Games to remember</h3><div class="gp-recs">${rec("Coventry's biggest win here", bestW && margin(bestW) > 0 ? bestW : null)}${rec("Coventry's heaviest defeat here", worstL && margin(worstL) < 0 ? worstL : null)}${rec("Most goals in a game", most, `${most.hs + most.as} goals`)}${rec("Biggest crowd", big, big ? Number(big.attendance).toLocaleString() : "")}</div>`
             : "") +
           `<h3 class="sec">Every game I've seen here (${ms.length})</h3><div class="pm-list">${newest.map(row).join("")}</div></div>` +
-          `<aside>${top.length ? `<h3 class="sec">Top scorers here</h3><div class="gp-list">${top.map(([p, s], i) => `<div class="gp-li"><span class="gp-n">${i + 1}</span>${crest(s.team)}<span class="gp-who">${plink(p)}<span class="sub">${E(s.team)}</span></span><b>${s.n}</b></div>`).join("")}</div>` : ""}` +
+          `<aside>${top.length ? `<h3 class="sec">Top scorers here</h3><div class="gp-list">${top
+            .map(([p, s], i) => {
+              // A player who scored here for more than one side shows every team, most goals first, with the split
+              let tm = Object.entries(s.teams).sort((a, b) => b[1] - a[1]),
+                multi = tm.length > 1;
+              return `<div class="gp-li"><span class="gp-n">${i + 1}</span><span class="gp-crests">${tm.map(([t]) => crest(t)).join("")}</span><span class="gp-who">${plink(p)}${tm.map(([t, n]) => `<span class="sub">${E(t)}${multi ? ` · ${n}` : ""}</span>`).join("")}</span><b>${s.n}</b></div>`;
+            })
+            .join("")}</div>` : ""}` +
           `<h3 class="sec">Teams I've seen here</h3><div class="gp-list">${tseen.map(([tm, n]) => `<div class="gp-li">${crest(tm)}<span class="gp-who">${teamLink(tm)}</span><b>${n}</b></div>`).join("")}</div></aside></div>`
         : `<p>I haven't been to ${E(st)} yet.</p>`);
     window.scrollTo(0, 0);
@@ -3160,9 +3175,13 @@ Promise.all([
   fetch("data/shootouts.json", { cache: "no-cache" })
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null),
+  fetch("data/grounds-photos.json", { cache: "no-cache" })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null),
 ])
-  .then(([d, f, c, so]) => {
+  .then(([d, f, c, so, gp]) => {
     if (so?.shootouts) SHOOTOUTS = so.shootouts;
+    if (gp?.grounds) GPHOTOS = gp.grounds;
     DB = d;
     if (f) FIXTURES = f;
     if (c?.teams) CRESTS = c.teams;

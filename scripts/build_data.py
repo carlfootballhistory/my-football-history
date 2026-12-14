@@ -26,6 +26,9 @@ Hand-kept file used too:
                              one its own name on the site, chosen by the team he
                              played for in that game (e.g. the two Reece James)
 
+Team names can be changed for the site only (the workbook keeps its own) in
+TEAM_RENAMES below.
+
 Requires: pip install openpyxl
 """
 import datetime as dt
@@ -44,6 +47,12 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "football.json"
 SPLITS = ROOT / "data" / "player-splits.json"
 COV = "Coventry City"
+# Site name for a team whose workbook name should be shown differently.
+# The workbook is left as it is; every rebuild applies these.
+TEAM_RENAMES = {
+    "Coventry City CC": "Coventry City U21",  # Carl, 14 Dec 2026
+    "Aston Villa CC": "Aston Villa U21",  # Carl, 14 Dec 2026
+}
 HEADER_ROW = 5  # data sheets have their column titles on row 5 (Stadium Tracker: row 4)
 
 
@@ -236,8 +245,26 @@ def build_matches(wb, previous):
             "hp": keeper_first(lineups[mid]["home"]), "ap": keeper_first(lineups[mid]["away"]),
         })
     matches.sort(key=lambda m: (m["iso"], m["id"]), reverse=True)
+    rename_teams(matches)
     split_players(matches, prev_off)
     return matches
+
+
+def rename_teams(obj):
+    """Apply TEAM_RENAMES to every team name (exact matches only), in place."""
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if isinstance(v, str):
+                obj[k] = TEAM_RENAMES.get(v, v)
+            else:
+                rename_teams(v)
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            if isinstance(v, str):
+                obj[i] = TEAM_RENAMES.get(v, v)
+            else:
+                rename_teams(v)
+    return obj
 
 
 def split_players(matches, prev_off):

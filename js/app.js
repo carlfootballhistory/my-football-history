@@ -1035,7 +1035,7 @@ function start() {
       ];
     }),
   );
-  // Any Coventry side (first team, U21, U23, U18, Women, CC...) counts as Coventry.
+  // Any Coventry side (first team, U21, U23, U18, Women...) counts as Coventry.
   const isCov = (t) => /^Coventry City\b/.test(t || "");
   const forCov = (p) => p.cov.length > 0 || p.opp.some((x) => isCov(x.team));
   const vsCov = (p) => p.opp.some((x) => !isCov(x.team) && isCov(x.opp));
@@ -1297,7 +1297,7 @@ function start() {
     return (
       `<h2>Youth Games</h2>` +
       statCards([
-        [t.g, "Youth games seen", "🌱", "U21, CC and other Coventry youth sides"],
+        [t.g, "Youth games seen", "🌱", "U21 and other Coventry youth sides"],
         [`${t.w}-${t.d}-${t.l}`, "Won-drawn-lost", "🏆", `${Math.round((100 * t.w) / t.g)}% won`],
         [`${t.gf}–${t.ga}`, "Goals for–against", "⚽", `${(t.gf / t.g).toFixed(1)} scored per game`],
         [yp.length, "Coventry youth players", "👕", "seen in youth games"],

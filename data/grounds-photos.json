@@ -1,5 +1,5 @@
 {
- "note": "Hand-kept: stadium photo per ground name (as in football.json). Free-licence images from Wikimedia Commons, resized copies in assets/grounds. Credit (author + licence) is shown under each photo; keep it when changing a photo.",
+ "note": "Hand-kept: stadium photo per ground name (as in football.json). Free-licence images from Wikimedia Commons, resized copies in assets/grounds. Credit (author + licence) is shown under each photo; keep it when changing a photo. Entries with \"own\": true are Carl's own photos (no Commons file).",
  "grounds": {
   "A. Le Coq Arena": {
    "src": "assets/grounds/a-le-coq-arena.jpg",
@@ -116,6 +116,11 @@
    "file": "Crawley - Entrance to Broadfield Stadium.JPG",
    "author": "Hassocks5489",
    "licence": "Public domain"
+  },
+  "Butlin Road": {
+   "src": "assets/grounds/butlin-road.jpg",
+   "author": "Carl",
+   "own": true
   },
   "Cardiff City Stadium": {
    "src": "assets/grounds/cardiff-city-stadium.jpg",
@@ -270,6 +275,21 @@
    "licence": "CC BY-SA 4.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
+  "Gazimağusa Dr. Fazıl Küçük Stadı": {
+   "src": "assets/grounds/gazimagusa-dr-fazl-kucuk-stad.jpg",
+   "author": "Carl",
+   "own": true
+  },
+  "Gemeentelijk Sportcentrum Heist": {
+   "src": "assets/grounds/gemeentelijk-sportcentrum-heist.jpg",
+   "author": "Carl",
+   "own": true
+  },
+  "Gipedo Neas Efkarpias Makedonikou": {
+   "src": "assets/grounds/gipedo-neas-efkarpias-makedonikou.jpg",
+   "author": "Carl",
+   "own": true
+  },
   "Gresty Road": {
    "src": "assets/grounds/gresty-road.jpg",
    "file": "Gresty Road, Crewe.jpg",
@@ -283,6 +303,11 @@
    "author": "AndyScott",
    "licence": "CC BY-SA 4.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Hanzas Vidusskolas Laukums": {
+   "src": "assets/grounds/hanzas-vidusskolas-laukums.jpg",
+   "author": "Carl",
+   "own": true
   },
   "Highbury Stadium": {
    "src": "assets/grounds/highbury-stadium.jpg",
@@ -361,12 +386,22 @@
    "licence": "CC BY-SA 3.0 de",
    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
   },
+  "LFF Kauno treniruočių centro stadionas": {
+   "src": "assets/grounds/lff-kauno-treniruociu-centro-stadionas.jpg",
+   "author": "Carl",
+   "own": true
+  },
   "Lamex Stadium": {
    "src": "assets/grounds/lamex-stadium.jpg",
    "file": "Stevenage FC Lamex Stadium North Stand.jpg",
    "author": "Nick C",
    "licence": "CC BY-SA 4.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Liberty Way": {
+   "src": "assets/grounds/liberty-way.jpg",
+   "author": "Carl",
+   "own": true
   },
   "Loftus Road": {
    "src": "assets/grounds/loftus-road.jpg",
@@ -832,6 +867,11 @@
    "author": "Gkbediako",
    "licence": "CC BY-SA 4.0",
    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Športni Park Šiška Ljubljana": {
+   "src": "assets/grounds/sportni-park-siska-ljubljana.jpg",
+   "author": "Carl",
+   "own": true
   }
  }
 }

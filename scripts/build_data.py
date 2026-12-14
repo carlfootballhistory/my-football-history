@@ -227,10 +227,22 @@ def build_matches(wb, previous):
             "hc": text(r.get("Home Country")), "ac": text(r.get("Away Country")),
             "shootout": text(r.get("Shootout result")),
             "events": goals.get(mid, []) + cards.get(mid, []),
-            "hp": lineups[mid]["home"], "ap": lineups[mid]["away"],
+            "hp": keeper_first(lineups[mid]["home"]), "ap": keeper_first(lineups[mid]["away"]),
         })
     matches.sort(key=lambda m: (m["iso"], m["id"]), reverse=True)
     return matches
+
+
+def keeper_first(lineup):
+    """Move the team's goalkeeper to the top of the starting XI.
+
+    The workbook has no positions, so keepers are named in data/goalkeepers.json
+    (hand-kept). If no starter is a listed keeper, the order is left as it is.
+    """
+    f = ROOT / "data" / "goalkeepers.json"
+    keepers = set(json.loads(f.read_text(encoding="utf-8")).get("goalkeepers", [])) if f.exists() else set()
+    gk = next((p for p in lineup if p["role"] == "Starter" and p["name"] in keepers), None)
+    return [gk] + [p for p in lineup if p is not gk] if gk else lineup
 
 
 # ---------------------------------------------------------------- grounds

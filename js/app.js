@@ -3144,7 +3144,7 @@ function start() {
     $("nav").querySelector('[data-t="grounds"]')?.classList.add("on");
     let ph = GPHOTOS[st],
       photo = ph
-        ? `<figure class="gp-photo"><img src="${EA(ph.src)}" alt="${EA(st.replace(/\s*\(.*?\)/g, ""))}" loading="lazy" onerror="this.closest('figure').remove()"><figcaption>Photo: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(ph.file)}" target="_blank" rel="noopener">${E(ph.author || "Wikimedia Commons")}</a>${ph.licence ? ` · ${ph.licence_url ? `<a href="${EA(ph.licence_url)}" target="_blank" rel="noopener">${E(ph.licence)}</a>` : E(ph.licence)}` : ""} · via Wikimedia Commons</figcaption></figure>`
+        ? `<figure class="gp-photo"><img src="${EA(ph.src)}" alt="${EA(st.replace(/\s*\(.*?\)/g, ""))}" loading="lazy" onerror="this.closest('figure').remove()"><figcaption>${ph.own ? "My photo" : `Photo: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(ph.file)}" target="_blank" rel="noopener">${E(ph.author || "Wikimedia Commons")}</a>${ph.licence ? ` · ${ph.licence_url ? `<a href="${EA(ph.licence_url)}" target="_blank" rel="noopener">${E(ph.licence)}</a>` : E(ph.licence)}` : ""} · via Wikimedia Commons`}</figcaption></figure>`
         : "";
     $("ground").innerHTML =
       photo +

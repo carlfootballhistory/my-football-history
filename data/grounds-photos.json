@@ -1,0 +1,830 @@
+{
+ "note": "Hand-kept: stadium photo per ground name (as in football.json). Free-licence images from Wikimedia Commons, resized copies in assets/grounds. Credit (author + licence) is shown under each photo; keep it when changing a photo.",
+ "grounds": {
+  "A. Le Coq Arena": {
+   "src": "assets/grounds/a-le-coq-arena.jpg",
+   "file": "A. Le Coq Arena - 2024 aerial.jpg",
+   "author": "Maa-amet",
+   "licence": "Open data"
+  },
+  "Abbey Stadium": {
+   "src": "assets/grounds/abbey-stadium.jpg",
+   "file": "Abbey South Stand.JPG",
+   "author": "CU4ever",
+   "licence": "CC BY-SA 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "Accu Stadium": {
+   "src": "assets/grounds/accu-stadium.jpg",
+   "file": "Huddersfield the-john-smiths-stadium.jpg",
+   "author": "Arne Müseler",
+   "licence": "CC BY-SA 3.0 de",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
+  },
+  "Adams Park": {
+   "src": "assets/grounds/adams-park.jpg",
+   "file": "Adams Park from a northerly direction.JPG",
+   "author": "DipsyDave",
+   "licence": "CC BY-SA 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "Allianz Arena": {
+   "src": "assets/grounds/allianz-arena.jpg",
+   "file": "Allianz Arena 2008-02-09.jpg",
+   "author": "2015 Michael 2015",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Alphamega Stadium": {
+   "src": "assets/grounds/alphamega-stadium.jpg",
+   "file": "Alphamega Stadium Limassol Westfront.jpg",
+   "author": "Walmaul",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "American Express Stadium": {
+   "src": "assets/grounds/american-express-stadium.jpg",
+   "file": "Amex Community Stadium.jpg",
+   "author": "Barbara van Cleve",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Anfield": {
+   "src": "assets/grounds/anfield.jpg",
+   "file": "Liverpool anfield road stadium.jpg",
+   "author": "Arne Müseler",
+   "licence": "CC BY-SA 3.0 de",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
+  },
+  "Ashton Gate": {
+   "src": "assets/grounds/ashton-gate.jpg",
+   "file": "Ashton Gate - Lansdown Stand.jpg",
+   "author": "Bailey8891",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Başakşehir Fatih Terim Stadyumu": {
+   "src": "assets/grounds/basaksehir-fatih-terim-stadyumu.jpg",
+   "file": "Greece vs Turkey (0-3), 17 November 2015, 3.jpg",
+   "author": "Maurice Flesier",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Bescot Stadium": {
+   "src": "assets/grounds/bescot-stadium.jpg",
+   "file": "Walsall vs Carlisle 02.01.2021.jpg",
+   "author": "Khatton00",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Bloomfield Road": {
+   "src": "assets/grounds/bloomfield-road.jpg",
+   "file": "The Armfield South Stand at Bloomfield Road - geograph.org.uk - 6245667.jpg",
+   "author": "Steve Daniels",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "Blundell Park": {
+   "src": "assets/grounds/blundell-park.jpg",
+   "file": "Blundell Park - geograph.org.uk - 125740.jpg",
+   "author": "Richard Croft",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "Boundary Park": {
+   "src": "assets/grounds/boundary-park.jpg",
+   "file": "Boundary Park.jpg",
+   "author": "Narniauk",
+   "licence": "Public domain"
+  },
+  "Bramall Lane": {
+   "src": "assets/grounds/bramall-lane.jpg",
+   "file": "2023 08 02 arne mueseler 00138-Verbessert-RR (53106208941).jpg",
+   "author": "Arne Müseler",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "Brick Community Stadium": {
+   "src": "assets/grounds/brick-community-stadium.jpg",
+   "file": "Wigan athletics dw stadium.jpg",
+   "author": "Arne Müseler",
+   "licence": "CC BY-SA 3.0 de",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
+  },
+  "Broadfield Stadium": {
+   "src": "assets/grounds/broadfield-stadium.jpg",
+   "file": "Crawley - Entrance to Broadfield Stadium.JPG",
+   "author": "Hassocks5489",
+   "licence": "Public domain"
+  },
+  "Cardiff City Stadium": {
+   "src": "assets/grounds/cardiff-city-stadium.jpg",
+   "file": "Cardiff City Stadium Pitch.jpg",
+   "author": "Jon Candy",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "Carlisle Grounds": {
+   "src": "assets/grounds/carlisle-grounds.jpg",
+   "file": "Carlisle Stand.jpg",
+   "author": "Albert.white",
+   "licence": "Public domain"
+  },
+  "Carrow Road": {
+   "src": "assets/grounds/carrow-road.jpg",
+   "file": "2015-05-16 -11 - Carrow Road, Norwich.JPG",
+   "author": "ZakNelson1995",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "City Ground": {
+   "src": "assets/grounds/city-ground.jpg",
+   "file": "CityGroundFromAboveTrentBridgeCricketGround.jpg",
+   "author": "Stadisimo",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "Colchester Community Stadium": {
+   "src": "assets/grounds/colchester-community-stadium.jpg",
+   "file": "Western Homes Community Stadium - geograph.org.uk - 4568006.jpg",
+   "author": "Geographer",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "Copperjax Community Stadium": {
+   "src": "assets/grounds/copperjax-community-stadium.jpg",
+   "file": "Hayes Lane Stadium (geograph 3359000).jpg",
+   "author": "Martin Addison",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "County Ground": {
+   "src": "assets/grounds/county-ground.jpg",
+   "file": "Don Rogers Stand 2014-05-03 14-42.jpg",
+   "author": "Fl72",
+   "licence": "CC BY-SA 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "Coventry Building Society Arena": {
+   "src": "assets/grounds/coventry-building-society-arena.jpg",
+   "file": "Coventry Derby October 2021 - 2.jpg",
+   "author": "Amakuru",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Craven Cottage": {
+   "src": "assets/grounds/craven-cottage.jpg",
+   "file": "Craven Cottage (Fulham).jpg",
+   "author": "Quintin Soloviev",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "Crown Ground": {
+   "src": "assets/grounds/crown-ground.jpg",
+   "file": "Accrington Stanley Crown Ground 2019.jpeg",
+   "author": "COYB01",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Dariaus ir Girėno stadionas": {
+   "src": "assets/grounds/dariaus-ir-gireno-stadionas.jpg",
+   "file": "S. Darius and S. Girėnas Stadium, Kaunas, May 2026.jpg",
+   "author": "Bdx",
+   "licence": "CC0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "Deepdale": {
+   "src": "assets/grounds/deepdale.jpg",
+   "file": "Deepdalecomplete.jpg",
+   "author": "Hudson6dogs",
+   "licence": "CC BY-SA 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "Eco-Power Stadium": {
+   "src": "assets/grounds/eco-power-stadium.jpg",
+   "file": "Doncaster , Keepmoat Stadium - geograph.org.uk - 6632949.jpg",
+   "author": "Lewis Clarke",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "Edgeley Park": {
+   "src": "assets/grounds/edgeley-park.jpg",
+   "file": "Edgeley park 2021.jpg",
+   "author": "Ceaton89",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "Elland Road": {
+   "src": "assets/grounds/elland-road.jpg",
+   "file": "Leeds United - 31559864360.jpg",
+   "author": "chillilogic.com",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "Emirates Stadium": {
+   "src": "assets/grounds/emirates-stadium.jpg",
+   "file": "London Emirates Stadium arsenal.jpg",
+   "author": "Arne Müseler",
+   "licence": "CC BY-SA 3.0 de",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
+  },
+  "Estádio da Luz": {
+   "src": "assets/grounds/estadio-da-luz.jpg",
+   "file": "Estadio da Luz 2012.jpg",
+   "author": "Florent Dusonchet",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "Etihad Stadium": {
+   "src": "assets/grounds/etihad-stadium.jpg",
+   "file": "City of Manchester Stadium 2023 cropped.jpg",
+   "author": "Arne Müseler (cropped by Blackcat)",
+   "licence": "CC BY-SA 3.0 de",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
+  },
+  "Ewood Park": {
+   "src": "assets/grounds/ewood-park.jpg",
+   "file": "Ewood Park 2011.jpg",
+   "author": "Ronnie Macdonald",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "FA Centenary Stadium": {
+   "src": "assets/grounds/fa-centenary-stadium.jpg",
+   "file": "Malta - Attard - Ta' Qali Centenary Stadium 07 ies.jpg",
+   "author": "Frank Vincentz",
+   "licence": "CC BY-SA 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "Forthbank Stadium": {
+   "src": "assets/grounds/forthbank-stadium.jpg",
+   "file": "Forthbankwest.JPG",
+   "author": "James Stewart",
+   "licence": "CC BY 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0/"
+  },
+  "Fratton Park": {
+   "src": "assets/grounds/fratton-park.jpg",
+   "file": "Fratton Park.jpg",
+   "author": "TimSC",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Gresty Road": {
+   "src": "assets/grounds/gresty-road.jpg",
+   "file": "Gresty Road, Crewe.jpg",
+   "author": "Andrew Smith",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "Gtech Community Stadium": {
+   "src": "assets/grounds/gtech-community-stadium.jpg",
+   "file": "Brentford Community Stadium 2020.jpg",
+   "author": "AndyScott",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Highbury Stadium": {
+   "src": "assets/grounds/highbury-stadium.jpg",
+   "file": "Fleetwood Town FC Stadium - geograph.org.uk - 3043855.jpg",
+   "author": "David Dixon",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "Highfield Road (Demolished)": {
+   "src": "assets/grounds/highfield-road-demolished.jpg",
+   "file": "Highfield Road Stadium 22April04.jpg",
+   "author": "Snowmanradio",
+   "licence": "CC BY-SA 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "Hill Dickinson Stadium": {
+   "src": "assets/grounds/hill-dickinson-stadium.jpg",
+   "file": "Hill Dickinson Stadium, Liverpool Waterfront - geograph.org.uk - 8170881.jpg",
+   "author": "David Dixon",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "Hillsborough": {
+   "src": "assets/grounds/hillsborough.jpg",
+   "file": "Sheffield wednesday hillsborough stadium.jpg",
+   "author": "Arne Müseler",
+   "licence": "CC BY-SA 3.0 de",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
+  },
+  "Home Park": {
+   "src": "assets/grounds/home-park.jpg",
+   "file": "Homepark2.png",
+   "author": "Euanargyle",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Huish Park": {
+   "src": "assets/grounds/huish-park.jpg",
+   "file": "East Stand at Huish Park, Yeovil.jpg",
+   "author": "Number 57",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Jan Louwers Stadion": {
+   "src": "assets/grounds/jan-louwers-stadion.jpg",
+   "file": "Jan Louwers Stadion 1.jpg",
+   "author": "Tb1994",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Johan Cruijff ArenA": {
+   "src": "assets/grounds/johan-cruijff-arena.jpg",
+   "file": "Arena, Ajax stadion, Amsterdam.JPG",
+   "author": "Alf van Beem",
+   "licence": "CC0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "Kassam Stadium": {
+   "src": "assets/grounds/kassam-stadium.jpg",
+   "file": "The Kassam Stadium - geograph.org.uk - 6961557.jpg",
+   "author": "Steve Daniels",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "Kenilworth Road": {
+   "src": "assets/grounds/kenilworth-road.jpg",
+   "file": "Luton Town FC - geograph.org.uk - 1407783.jpg",
+   "author": "Barry Ephgrave",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "King Power Stadium": {
+   "src": "assets/grounds/king-power-stadium.jpg",
+   "file": "Leicester city king power stadium.jpg",
+   "author": "Arne Müseler",
+   "licence": "CC BY-SA 3.0 de",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
+  },
+  "Lamex Stadium": {
+   "src": "assets/grounds/lamex-stadium.jpg",
+   "file": "Stevenage FC Lamex Stadium North Stand.jpg",
+   "author": "Nick C",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Loftus Road": {
+   "src": "assets/grounds/loftus-road.jpg",
+   "file": "Loftus Road Stadium 25 April 2025.jpg",
+   "author": "Ecco4k",
+   "licence": "CC0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "London Stadium": {
+   "src": "assets/grounds/london-stadium.jpg",
+   "file": "London Olympic Stadium West Ham.jpg",
+   "author": "Arne Müseler",
+   "licence": "CC BY-SA 3.0 de",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
+  },
+  "MKM Stadium": {
+   "src": "assets/grounds/mkm-stadium.jpg",
+   "file": "Match day at the KC Stadium - geograph.org.uk - 1497910.jpg",
+   "author": "David Brown",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "Meadow Lane": {
+   "src": "assets/grounds/meadow-lane.jpg",
+   "file": "Nottingham county fc notts stadium.jpg",
+   "author": "Arne Müseler",
+   "licence": "CC BY-SA 3.0 de",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
+  },
+  "Memorial Stadium": {
+   "src": "assets/grounds/memorial-stadium.jpg",
+   "file": "Uplands StandBRFC.JPG",
+   "author": "Chris clements",
+   "licence": "CC BY-SA 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "Molineux Stadium": {
+   "src": "assets/grounds/molineux-stadium.jpg",
+   "file": "MolineuxStadium2022.jpg",
+   "author": "Bex Walton",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "Moor Lane": {
+   "src": "assets/grounds/moor-lane.jpg",
+   "file": "The Peninsula Stadium at night - Salford City - Aug 24.jpg",
+   "author": "Emessem T",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Mustapekka Areena": {
+   "src": "assets/grounds/mustapekka-areena.jpg",
+   "file": "Oulunkylä Stadium 2024.jpg",
+   "author": "Peltimikko",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "New Meadow": {
+   "src": "assets/grounds/new-meadow.jpg",
+   "file": "New Meadow, home of Shrewsbury Town Football Club - geograph.org.uk - 7472442.jpg",
+   "author": "TCExplorer",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "New Plough Lane": {
+   "src": "assets/grounds/new-plough-lane.jpg",
+   "file": "Plough Lane, 18 May 2021.jpg",
+   "author": "Johnlp",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "New York Stadium": {
+   "src": "assets/grounds/new-york-stadium.jpg",
+   "file": "New York Stadium - geograph.org.uk - 4179716.jpg",
+   "author": "Christopher Thomas",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "Oakwell Ground": {
+   "src": "assets/grounds/oakwell-ground.jpg",
+   "file": "Oakwell Stadium-1.Cropped.jpg",
+   "author": "HK7000",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Old Trafford": {
+   "src": "assets/grounds/old-trafford.jpg",
+   "file": "2023 07 31 arne mueseler 00060-Verbessert-RR (53106651455).jpg",
+   "author": "Arne Müseler",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "One Call Stadium": {
+   "src": "assets/grounds/one-call-stadium.jpg",
+   "file": "One Call Stadium.jpg",
+   "author": "Rileyandco",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Parc des Princes": {
+   "src": "assets/grounds/parc-des-princes.jpg",
+   "file": "Paris Parc des Princes 1.jpg",
+   "author": "Валерий Дед",
+   "licence": "CC BY 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0/"
+  },
+  "Pirelli Stadium": {
+   "src": "assets/grounds/pirelli-stadium.jpg",
+   "file": "Burton Albion FC, Pirelli Stadium, Burton upon Trent, Staffordshire - geograph.org.uk - 190956.jpg",
+   "author": "Alan Slater",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "Portman Road": {
+   "src": "assets/grounds/portman-road.jpg",
+   "file": "Portman Road aerial (cropped).jpg",
+   "author": "John Fielding",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "Prenton Park": {
+   "src": "assets/grounds/prenton-park.jpg",
+   "file": "Kop and mainstand.jpg",
+   "author": "Curttrfc",
+   "licence": "Public domain"
+  },
+  "Pride Park Stadium": {
+   "src": "assets/grounds/pride-park-stadium.jpg",
+   "file": "2023 08 02 arne mueseler 00196-Verbessert-RR (53106400184).jpg",
+   "author": "Arne Müseler",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "Priestfield Stadium": {
+   "src": "assets/grounds/priestfield-stadium.jpg",
+   "file": "Priestfield a view from the away end (13366105795).jpg",
+   "author": "Paul Wilkinson",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "Racecourse Ground": {
+   "src": "assets/grounds/racecourse-ground.jpg",
+   "file": "The Racecourse Ground, Wrexham (geograph 6141572).jpg",
+   "author": "JThomas",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "Riverside Stadium": {
+   "src": "assets/grounds/riverside-stadium.jpg",
+   "file": "Middlesbrough riverside stadium.jpg",
+   "author": "Arne Müseler",
+   "licence": "CC BY-SA 3.0 de",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
+  },
+  "Rodney Parade": {
+   "src": "assets/grounds/rodney-parade.jpg",
+   "file": "The Hazell Stand at Rodney Parade - geograph.org.uk - 5891856.jpg",
+   "author": "Steve Daniels",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "SMH Group Stadium": {
+   "src": "assets/grounds/smh-group-stadium.jpg",
+   "file": "B2net Stadium 1 - geograph-1998863.jpg",
+   "author": "Richard Croft",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "Schauinsland-Reisen-Arena": {
+   "src": "assets/grounds/schauinsland-reisen-arena.jpg",
+   "file": "Wedau MSV-Arena.jpg",
+   "author": "Vargasz92",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Seaview": {
+   "src": "assets/grounds/seaview.jpg",
+   "file": "Thumbsea.png",
+   "author": "Lasagneman4",
+   "licence": "Public domain"
+  },
+  "Selhurst Park": {
+   "src": "assets/grounds/selhurst-park.jpg",
+   "file": "2023 09 09 arne mueseler 17 18 07 00743-Verbessert-RR (53283239217).jpg",
+   "author": "Arne Müseler",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "Sincil Bank": {
+   "src": "assets/grounds/sincil-bank.jpg",
+   "file": "Lincoln v Boston 002.jpg",
+   "author": "Differentgravy",
+   "licence": "CC BY-SA 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "Sixfields Stadium": {
+   "src": "assets/grounds/sixfields-stadium.jpg",
+   "file": "Sixfieldsstadium.JPG",
+   "author": "Dwadfish",
+   "licence": "Public domain"
+  },
+  "Sportpark De Toekomst (Jong Ajax)": {
+   "src": "assets/grounds/sportpark-de-toekomst-jong-ajax.jpg",
+   "file": "Stadion De Toekomst - Bob Haarmstribune.jpg",
+   "author": "Joris van Rooden",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Spotify Camp Nou": {
+   "src": "assets/grounds/spotify-camp-nou.jpg",
+   "file": "Camp Nou aerial.jpg",
+   "author": "Oh-Barcelona.com",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "Spotland Stadium": {
+   "src": "assets/grounds/spotland-stadium.jpg",
+   "file": "Spotland2.png",
+   "author": "Boothman",
+   "licence": "CC BY-SA 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "St Andrew's": {
+   "src": "assets/grounds/st-andrew-s.jpg",
+   "file": "TiltonRoadEnd01.JPG",
+   "author": "TuborgLight",
+   "licence": "CC BY-SA 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "St James' Park": {
+   "src": "assets/grounds/st-james-park.jpg",
+   "file": "Newcastle st-james-park stadium.jpg",
+   "author": "Arne Müseler",
+   "licence": "CC BY-SA 3.0 de",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
+  },
+  "St Mary's Stadium": {
+   "src": "assets/grounds/st-mary-s-stadium.jpg",
+   "file": "Saint Mary's Stadium - geograph.org.uk - 5049881.jpg",
+   "author": "David Dixon",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "Stade Achille Hammerel": {
+   "src": "assets/grounds/stade-achille-hammerel.jpg",
+   "file": "Stade Achille Hammerel, Luxembourg, 2014, Aerial View 2.JPG",
+   "author": "Bdx",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Stadio Giuseppe Meazza (San Siro)": {
+   "src": "assets/grounds/stadio-giuseppe-meazza-san-siro.jpg",
+   "file": "Stadio Meazza 2021 3.jpg",
+   "author": "Prelvini",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Stadio Pierluigi Penzo": {
+   "src": "assets/grounds/stadio-pierluigi-penzo.jpg",
+   "file": "Stadio Pierluigi Penzo.jpg",
+   "author": "kallerna",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Stadion Poljud": {
+   "src": "assets/grounds/stadion-poljud.jpg",
+   "file": "Aerial view of Poljud Stadium in 2024.jpg",
+   "author": "Quintin Soloviev",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "Stadionul Rapid-Giulești": {
+   "src": "assets/grounds/stadionul-rapid-giulesti.jpg",
+   "file": "Romania bucharest Rapid-Giulești Stadium.jpg",
+   "author": "Arne Müseler",
+   "licence": "CC BY-SA 3.0 de",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
+  },
+  "Stadium MK": {
+   "src": "assets/grounds/stadium-mk.jpg",
+   "file": "Stadium MK.jpg",
+   "author": "Beechey604",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Stadium of Light": {
+   "src": "assets/grounds/stadium-of-light.jpg",
+   "file": "Sunderland stadium of light.jpg",
+   "author": "Arne Müseler",
+   "licence": "CC BY-SA 3.0 de",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
+  },
+  "Stamford Bridge": {
+   "src": "assets/grounds/stamford-bridge.jpg",
+   "file": "Inside Stamford Bridge Stadium - Chelsea v Peterborough - geograph.org.uk - 5253336.jpg",
+   "author": "Richard Humphrey",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "Sullivan and Lambe Park": {
+   "src": "assets/grounds/sullivan-and-lambe-park.jpg",
+   "file": "United Park-Sullivan and Lambe Park, Drogheda - geograph.org.uk - 8086415.jpg",
+   "author": "AK",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "Swansea.com Stadium": {
+   "src": "assets/grounds/swansea-com-stadium.jpg",
+   "file": "New Morfa Stadium - geograph.org.uk - 32243.jpg",
+   "author": "Nigel Davies",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "The BetWright Stadium": {
+   "src": "assets/grounds/the-betwright-stadium.jpg",
+   "file": "Main stand at Brisbane Road, Leyton Orient F.C. - geograph.org.uk - 3977407.jpg",
+   "author": "Richard Humphrey",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "The Den": {
+   "src": "assets/grounds/the-den.jpg",
+   "file": "The New Den - geograph.org.uk - 1143517.jpg",
+   "author": "Richard Croft",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "The Hawthorns": {
+   "src": "assets/grounds/the-hawthorns.jpg",
+   "file": "The Hawthorns stands.jpg",
+   "author": "Tony Hisgett",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "The Hive Stadium": {
+   "src": "assets/grounds/the-hive-stadium.jpg",
+   "file": "Edgware, The Hive Stadium, Barnet FC - geograph.org.uk - 5977063.jpg",
+   "author": "Nigel Cox",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "The Valley": {
+   "src": "assets/grounds/the-valley.jpg",
+   "file": "Charlton Athletic football ground.jpg",
+   "author": "Mark Fosh",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "Tolka Park": {
+   "src": "assets/grounds/tolka-park.jpg",
+   "file": "Tolka Park Dublin.jpg",
+   "author": "",
+   "licence": "Public domain"
+  },
+  "Tottenham Hotspur Stadium": {
+   "src": "assets/grounds/tottenham-hotspur-stadium.jpg",
+   "file": "London Tottenham Hotspur Stadium.jpg",
+   "author": "Arne Müseler",
+   "licence": "CC BY-SA 3.0 de",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
+  },
+  "Toughsheet Community Stadium": {
+   "src": "assets/grounds/toughsheet-community-stadium.jpg",
+   "file": "Bolton macron wanderers stadium.jpg",
+   "author": "Arne Müseler",
+   "licence": "CC BY-SA 3.0 de",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
+  },
+  "Turf Moor": {
+   "src": "assets/grounds/turf-moor.jpg",
+   "file": "Turf Moor - Harry Potts Way (east).jpg",
+   "author": "Trappedinburnley",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "UCD Bowl": {
+   "src": "assets/grounds/ucd-bowl.jpg",
+   "file": "Belfield Bowl.jpg",
+   "author": "Ciaran Ruane",
+   "licence": "CC BY 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0/"
+  },
+  "Vale Park": {
+   "src": "assets/grounds/vale-park.jpg",
+   "file": "Port Vale Football Club - geograph.org.uk - 627252.jpg",
+   "author": "Geoff Pick",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "Valley Parade": {
+   "src": "assets/grounds/valley-parade.jpg",
+   "file": "Valley Parade, Bradford.jpg",
+   "author": "David Ingham",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "Vicarage Road": {
+   "src": "assets/grounds/vicarage-road.jpg",
+   "file": "Vicarage Road 2015.jpg",
+   "author": "Jbb503",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "Villa Park": {
+   "src": "assets/grounds/villa-park.jpg",
+   "file": "Birmingham aston villa park stadium.jpg",
+   "author": "Arne Müseler",
+   "licence": "CC BY-SA 3.0 de",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
+  },
+  "Vitality Stadium": {
+   "src": "assets/grounds/vitality-stadium.jpg",
+   "file": "Deancourt 14092013 vblackpool.jpg",
+   "author": "Matthew Jackson",
+   "licence": "CC BY-SA 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "Wembley Stadium": {
+   "src": "assets/grounds/wembley-stadium.jpg",
+   "file": "London Wembley.jpg",
+   "author": "Arne Müseler",
+   "licence": "CC BY-SA 3.0 de",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
+  },
+  "Weston Homes Stadium": {
+   "src": "assets/grounds/weston-homes-stadium.jpg",
+   "file": "London Road on 28 August 2025.jpg",
+   "author": "Lovecookie22",
+   "licence": "CC0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "Whaddon Road": {
+   "src": "assets/grounds/whaddon-road.jpg",
+   "file": "The Jonny-Rocks Stadium in Cheltenham - geograph.org.uk - 6969350.jpg",
+   "author": "Steve Daniels",
+   "licence": "CC BY-SA 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "White Hart Lane (Demolished)": {
+   "src": "assets/grounds/white-hart-lane-demolished.jpg",
+   "file": "White Hart Lane from South End.JPG",
+   "author": "Forthevline",
+   "licence": "CC BY-SA 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "York Community Stadium": {
+   "src": "assets/grounds/york-community-stadium.jpg",
+   "file": "LNER Community Stadium.jpg",
+   "author": "DSimmonite",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bet365 Stadium": {
+   "src": "assets/grounds/bet365-stadium.jpg",
+   "file": "Aerial view of Bet 365 Stadium.jpg",
+   "author": "Gkbediako",
+   "licence": "CC BY-SA 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  }
+ }
+}

@@ -21,6 +21,11 @@ Sheets used:
   Historic Grounds           demolished grounds
   Away Fixtures              upcoming away games
 
+Hand-kept file used too:
+  data/player-splits.json    two different players who share a name: gives each
+                             one its own name on the site, chosen by the team he
+                             played for in that game (e.g. the two Reece James)
+
 Requires: pip install openpyxl
 """
 import datetime as dt
@@ -37,6 +42,7 @@ except ImportError:
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "football.json"
+SPLITS = ROOT / "data" / "player-splits.json"
 COV = "Coventry City"
 HEADER_ROW = 5  # data sheets have their column titles on row 5 (Stadium Tracker: row 4)
 
@@ -230,7 +236,42 @@ def build_matches(wb, previous):
             "hp": keeper_first(lineups[mid]["home"]), "ap": keeper_first(lineups[mid]["away"]),
         })
     matches.sort(key=lambda m: (m["iso"], m["id"]), reverse=True)
+    split_players(matches, prev_off)
     return matches
+
+
+def split_players(matches, prev_off):
+    """Give same-named different players their own names (data/player-splits.json).
+
+    Each rule names the workbook spelling, the teams that player appeared for, and
+    the name to show on the site. A name used by a rule but seen for a team no rule
+    lists is reported, so a new club can be added to the right player."""
+    rules = json.loads(SPLITS.read_text(encoding="utf-8")).get("players", []) if SPLITS.exists() else []
+    by = {(r["name"], t): r["as"] for r in rules for t in r["teams"]}
+    names = {r["name"] for r in rules}
+    unknown = set()
+
+    def rename(mid, name, team):
+        if name not in names:
+            return name
+        new = by.get((name, team))
+        if not new:
+            unknown.add(f"{name} ({team}, {mid})")
+            return name
+        return new
+
+    for m in matches:
+        for side, team in (("hp", m["home"]), ("ap", m["away"])):
+            for p in m[side]:
+                new = rename(m["id"], p["name"], team)
+                if new != p["name"]:
+                    p["name"] = new
+                    if p.get("kind") == "opp" and p.get("off") in ("", None):
+                        p["off"] = prev_off.get((m["id"], new), "")
+        for e in m["events"]:
+            e["player"] = rename(m["id"], e["player"], e["team"])
+    for u in sorted(unknown):
+        print(f"WARNING: {u} matches no rule in data/player-splits.json; add the team to the right player")
 
 
 def keeper_first(lineup):

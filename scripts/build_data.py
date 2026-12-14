@@ -51,6 +51,7 @@ COV = "Coventry City"
 # The workbook is left as it is; every rebuild applies these.
 TEAM_RENAMES = {
     "Coventry City CC": "Coventry City U21",  # Carl, 14 Dec 2026
+    "Aston Villa CC": "Aston Villa U21",  # Carl, 14 Dec 2026
 }
 HEADER_ROW = 5  # data sheets have their column titles on row 5 (Stadium Tracker: row 4)
 

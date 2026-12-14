@@ -26,8 +26,8 @@ Hand-kept file used too:
                              one its own name on the site, chosen by the team he
                              played for in that game (e.g. the two Reece James)
 
-Team names can be changed for the site only (the workbook keeps its own) in
-TEAM_RENAMES below.
+Team names and player names can be changed for the site only (the workbook
+keeps its own) in TEAM_RENAMES and PLAYER_RENAMES below.
 
 Requires: pip install openpyxl
 """
@@ -52,6 +52,11 @@ COV = "Coventry City"
 TEAM_RENAMES = {
     "Coventry City CC": "Coventry City U21",  # Carl, 14 Dec 2026
     "Aston Villa CC": "Aston Villa U21",  # Carl, 14 Dec 2026
+}
+# Site spelling for a player whose workbook name is wrong (fixes typos without
+# touching the workbook). Applied to line-ups, goals and cards on every rebuild.
+PLAYER_RENAMES = {
+    "Adam Cain": "Ashley Cain",  # no Adam Cain at Coventry; Carl, 14 Dec 2026
 }
 HEADER_ROW = 5  # data sheets have their column titles on row 5 (Stadium Tracker: row 4)
 
@@ -246,6 +251,11 @@ def build_matches(wb, previous):
         })
     matches.sort(key=lambda m: (m["iso"], m["id"]), reverse=True)
     rename_teams(matches)
+    for m in matches:
+        for p in m["hp"] + m["ap"]:
+            p["name"] = PLAYER_RENAMES.get(p["name"], p["name"])
+        for e in m["events"]:
+            e["player"] = PLAYER_RENAMES.get(e["player"], e["player"])
     split_players(matches, prev_off)
     return matches
 

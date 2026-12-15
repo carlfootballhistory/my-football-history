@@ -477,7 +477,7 @@ function start() {
     return `<h2 style="margin-top:16px">Next ${list.length} matches</h2>${rows.join("")}<p class="meta">Kick-off times are UK time and can move for TV. Fixtures checked ${E(FIXTURES.checked || "")}. To add another game, put it under "extra" in data/fixtures.json.</p>`;
   }
   // ---- On this day: games from today's day/month in past years, worked out from the browser's date
-  // (?otd=MM-DD previews another day). Only this exact day: no nearby dates (Carl's choice).
+  // (?otd=MM-DD previews another day). Only this exact day; nothing at all is shown on a day with no games (Carl's choice).
   function onThisDay() {
     let now = new Date(),
       q = /[?&]otd=(\d\d)-(\d\d)/.exec(location.search),
@@ -497,7 +497,7 @@ function start() {
       head = `<h2 class="otd-h">📆 On this day <span class="otd-day">${E(dayName)}</span></h2>`;
     if (hits.length)
       return `${head}<p class="meta">${hits.length === 1 ? "One game" : hits.length + " games"} I went to on ${E(dayName)} in years gone by.</p>${hits.map(row).join("")}`;
-    return `${head}<p class="meta">No games on ${E(dayName)} in past years.</p>`;
+    return "";
   }
   {
     let st = document.createElement("style");

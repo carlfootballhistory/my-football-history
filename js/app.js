@@ -249,6 +249,7 @@ function start() {
   function card(m) {
     return `<details class="match ${m.wdl}" id="${m.id}"><summary><span><b>${E(m.date)}</b><br><span class="sub">${E(compLabel(m))}</span></span><b class="mt mh">${E(m.home)}${crest(m.home)}</b><span class="score">${m.hs}–${m.as}</span><b class="mt">${crest(m.away)}${E(m.away)}</b></summary><div class="detail"><div class="events">${ev(m, m.home)}${ev(m, m.away)}</div><h3 style="margin-top:14px">Lineups</h3><div class="lineups">${lu(m, m.home, m.hp)}${lu(m, m.away, m.ap)}</div><table class="facts"><tr><th>Home team</th><td>${E(m.home)}</td></tr><tr><th>Away team</th><td>${E(m.away)}</td></tr><tr><th>Competition</th><td>${compLink(m)}</td></tr><tr><th>Round / Stage</th><td>${E(m.round)}</td></tr><tr><th>Ground</th><td>${gLink(m.stadium)}</td></tr><tr><th>Location</th><td>${E(m.location)}</td></tr><tr><th>Attendance</th><td>${Number(m.attendance).toLocaleString()}</td></tr><tr><th>Referee</th><td>${E(m.referee) || "—"}</td></tr><tr><th>Kick-off</th><td>${E(m.kickoff)}</td></tr><tr><th>Match ID</th><td>${m.id}</td></tr></table></div></details>`;
   }
+  const TAB_ICONS = { home: "🏠", seasons: "📅", teams: "🛡️", grounds: "🏟️", players: "👕", youth: "🌱", other: "⚽", records: "🏅", stats: "📊", memoriam: "🕯️" };
   const tabs = [
     ["home", "Overview"],
     ["seasons", "Seasons"],
@@ -265,7 +266,7 @@ function start() {
   $("nav").innerHTML = tabs
     .map(
       (x, i) =>
-        `<button class="${i === 0 ? "on " : ""}${x[0] === "add" ? "add" : ""}" data-t="${x[0]}">${x[1]}</button>`,
+        `<button class="${i === 0 ? "on " : ""}${x[0] === "add" ? "add" : ""}" data-t="${x[0]}">${TAB_ICONS[x[0]] ? TAB_ICONS[x[0]] + " " : ""}${x[1]}</button>`,
     )
     .join("");
   $("main").innerHTML =

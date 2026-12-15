@@ -477,7 +477,7 @@ function start() {
     return `<h2 style="margin-top:16px">Next ${list.length} matches</h2>${rows.join("")}<p class="meta">Kick-off times are UK time and can move for TV. Fixtures checked ${E(FIXTURES.checked || "")}. To add another game, put it under "extra" in data/fixtures.json.</p>`;
   }
   // ---- On this day: games from today's day/month in past years, worked out from the browser's date
-  // (?otd=MM-DD previews another day). Falls back to the nearest dates either side when there are none.
+  // (?otd=MM-DD previews another day). Only this exact day: no nearby dates (Carl's choice).
   function onThisDay() {
     let now = new Date(),
       q = /[?&]otd=(\d\d)-(\d\d)/.exec(location.search),
@@ -486,7 +486,6 @@ function start() {
       yr = now.getFullYear(),
       md = String(mm).padStart(2, "0") + "-" + String(dd).padStart(2, "0"),
       dayName = new Date(2000, mm - 1, dd).toLocaleDateString("en-GB", { day: "numeric", month: "long" }),
-      doy = (k) => (Date.UTC(2000, +k.slice(0, 2) - 1, +k.slice(3)) - Date.UTC(2000, 0, 1)) / 864e5,
       past = DB.matches.filter((m) => m.iso && +m.iso.slice(0, 4) < yr),
       ago = (m) => {
         let n = yr - +m.iso.slice(0, 4);
@@ -498,28 +497,12 @@ function start() {
       head = `<h2 class="otd-h">📆 On this day <span class="otd-day">${E(dayName)}</span></h2>`;
     if (hits.length)
       return `${head}<p class="meta">${hits.length === 1 ? "One game" : hits.length + " games"} I went to on ${E(dayName)} in years gone by.</p>${hits.map(row).join("")}`;
-    // nothing today: nearest day/month before and after (wrapping round the year)
-    let t = doy(md),
-      off = (m) => {
-        let d = doy(m.iso.slice(5)) - t;
-        return d > 183 ? d - 366 : d < -183 ? d + 366 : d;
-      },
-      side = (sign) => {
-        let c = past.filter((m) => Math.sign(off(m)) === sign);
-        if (!c.length) return "";
-        let best = sign < 0 ? Math.max(...c.map(off)) : Math.min(...c.map(off)),
-          list = c.filter((m) => off(m) === best).sort(byNewest),
-          k = list[0].iso.slice(5),
-          lbl = new Date(2000, +k.slice(0, 2) - 1, +k.slice(3)).toLocaleDateString("en-GB", { day: "numeric", month: "long" }),
-          n = Math.abs(best);
-        return `<h3 class="otd-sub">${E(lbl)} <span class="sub">${n} day${n === 1 ? "" : "s"} ${sign < 0 ? "earlier" : "later"}</span></h3>${list.slice(0, 3).map(row).join("")}${list.length > 3 ? `<p class="meta">…and ${list.length - 3} more on ${E(lbl)}.</p>` : ""}`;
-      };
-    return `${head}<p class="meta">No games on ${E(dayName)} yet, so here are the nearest dates either side.</p>${side(-1)}${side(1)}`;
+    return `${head}<p class="meta">No games on ${E(dayName)} in past years.</p>`;
   }
   {
     let st = document.createElement("style");
     st.textContent =
-      ".otd-h{display:flex;align-items:baseline;gap:10px;margin-top:6px}.otd-day{font:bold 13px Arial;color:#fff;background:#1a6f9f;border-radius:12px;padding:3px 10px}.otd-sub{margin:12px 0 2px;font-size:15px;color:#0d3b5c}.otd-row{display:grid;grid-template-columns:86px 1fr;gap:8px;align-items:start}.otd-row .match{margin:7px 0}.otd-ago{margin-top:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;border-radius:6px;background:#0d3b5c;color:#cde6f4;font-size:11px;line-height:1.1}.otd-ago b{font:bold 22px Georgia;color:#fff}@media(max-width:850px){.otd-row{grid-template-columns:62px 1fr}}";
+      ".otd-h{display:flex;align-items:baseline;gap:10px;margin-top:6px}.otd-day{font:bold 13px Arial;color:#fff;background:#1a6f9f;border-radius:12px;padding:3px 10px}.otd-row{display:grid;grid-template-columns:86px 1fr;gap:8px;align-items:start}.otd-row .match{margin:7px 0}.otd-ago{margin-top:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;border-radius:6px;background:#0d3b5c;color:#cde6f4;font-size:11px;line-height:1.1}.otd-ago b{font:bold 22px Georgia;color:#fff}@media(max-width:850px){.otd-row{grid-template-columns:62px 1fr}}";
     document.head.appendChild(st);
     // refresh just after midnight so a page left open moves on to the new day
     let n = new Date(),
